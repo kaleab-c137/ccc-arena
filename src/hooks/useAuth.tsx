@@ -21,36 +21,10 @@ interface AuthContextType {
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: any }>;
 }
 
-const defaultMockProfile: Profile = {
-  id: "mock-nahom-00482",
-  username: "Nahom_A",
-  display_name: "Nahom_A",
-  avatar_url: null,
-  avatar_color: "#a878ff",
-  bio: "Competitive player & indie game enthusiast",
-  country: "Ethiopia",
-  city: "Addis Ababa",
-  level: 42,
-  xp: 14200,
-  role: "player",
-  gaming_platforms: ["PC", "Console"],
-  favorite_games: ["Apex Legends", "Valorant", "Cyber Rally"],
-  playstyles: ["Competitive", "Team player"],
-  languages: ["EN", "AM"],
-  kd_ratio: 1.38,
-  win_rate_pct: 58.4,
-  matches_played: 1284,
-  playtime_hours: 2840,
-  is_online: true,
-  currently_playing: "Valorant",
-  created_at: new Date().toISOString(),
-  updated_at: new Date().toISOString(),
-};
-
 const AuthContext = createContext<AuthContextType>({
   user: null,
   session: null,
-  profile: defaultMockProfile,
+  profile: null,
   loading: true,
   signIn: async () => ({ error: null }),
   signUp: async () => ({ error: null }),
@@ -61,7 +35,7 @@ const AuthContext = createContext<AuthContextType>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(defaultMockProfile);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -71,6 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session?.user) {
         fetchProfile(session.user.id);
       } else {
+        setProfile(null);
         setLoading(false);
       }
     });
@@ -83,7 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (session?.user) {
         fetchProfile(session.user.id);
       } else {
-        setProfile(defaultMockProfile);
+        setProfile(null);
         setLoading(false);
       }
     });
@@ -100,10 +75,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!error && data) {
         setProfile(data);
       } else {
-        setProfile(defaultMockProfile);
+        setProfile(null);
       }
     } catch {
-      setProfile(defaultMockProfile);
+      setProfile(null);
     } finally {
       setLoading(false);
     }
@@ -118,10 +93,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signUp = async (email: string, password: string, username: string, displayName: string) => {
+    const redirectUrl =
+      typeof window !== "undefined" && window.location.origin
+        ? `${window.location.origin}/`
+        : undefined;
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
+        emailRedirectTo: redirectUrl,
         data: {
           username,
           display_name: displayName,
@@ -135,13 +116,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await supabase.auth.signOut();
     setSession(null);
     setUser(null);
-    setProfile(defaultMockProfile);
+    setProfile(null);
   };
 
   const updateProfile = async (updates: Partial<Profile>) => {
     if (!user) {
-      setProfile((prev) => (prev ? { ...prev, ...updates } : null));
-      return { error: null };
+      return { error: new Error("Must be logged in to update profile") };
     }
 
     const { error } = await supabase.from("profiles").update(updates).eq("id", user.id);
@@ -173,3 +153,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth() {
   return useContext(AuthContext);
 }
+

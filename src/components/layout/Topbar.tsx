@@ -26,8 +26,12 @@ export function Topbar({
 }: TopbarProps) {
   const { profile, user, signOut } = useAuth();
 
-  const initials = (profile?.display_name || profile?.username || "NA").slice(0, 2).toUpperCase();
-  const displayName = profile?.display_name || profile?.username || "Nahom_A";
+  const initials = user
+    ? (profile?.display_name || profile?.username || "U").slice(0, 2).toUpperCase()
+    : "G";
+  const displayName = user
+    ? profile?.display_name || profile?.username || "Arena Player"
+    : "Guest";
 
   return (
     <header className="topbar">

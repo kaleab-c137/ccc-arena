@@ -3,7 +3,7 @@ import { Sidebar } from "./components/layout/Sidebar";
 import { Topbar } from "./components/layout/Topbar";
 import { Footer } from "./components/layout/Footer";
 import { AuthModal } from "./components/ui/AuthModal";
-import { AuthProvider } from "./hooks/useAuth";
+import { AuthProvider, useAuth } from "./hooks/useAuth";
 import {
   Home,
   DiscoverGames,
@@ -26,8 +26,15 @@ export function AppContent() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const { user, profile } = useAuth();
 
-  const title = useMemo(() => (page === "Home" ? "Good evening, Nahom" : page), [page]);
+  const title = useMemo(() => {
+    if (page === "Home") {
+      const name = profile?.display_name || profile?.username || user?.email?.split("@")[0];
+      return name ? `Welcome back, ${name}` : "Welcome to CCC Arena";
+    }
+    return page;
+  }, [page, profile, user]);
 
   const go = (p: Page) => {
     setPage(p);

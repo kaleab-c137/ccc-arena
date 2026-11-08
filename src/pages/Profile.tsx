@@ -11,21 +11,29 @@ import type { IconName } from "../types";
 export function Profile() {
   const [activeTab, setActiveTab] = useState("Overview");
   const [isEditing, setIsEditing] = useState(false);
-  const { profile, updateProfile } = useAuth();
+  const { user, profile, updateProfile } = useAuth();
 
-  const [displayName, setDisplayName] = useState(profile?.display_name || "Nahom_A");
+  const [displayName, setDisplayName] = useState(
+    profile?.display_name || profile?.username || user?.email?.split("@")[0] || "Arena Player",
+  );
   const [bio, setBio] = useState(
-    profile?.bio || "Addis Ababa, Ethiopia · Competitive player & indie game enthusiast",
+    profile?.bio || (user ? "Competitive player & gaming enthusiast" : "Sign in to customize your player profile"),
   );
   const [city, setCity] = useState(profile?.city || "Addis Ababa");
 
   useEffect(() => {
     if (profile) {
       setDisplayName(profile.display_name || profile.username);
-      setBio(profile.bio || "");
+      setBio(profile.bio || "Competitive player & gaming enthusiast");
       setCity(profile.city || "Addis Ababa");
+    } else if (user) {
+      setDisplayName(user.email?.split("@")[0] || "Arena Player");
+      setBio("Competitive player & gaming enthusiast");
+    } else {
+      setDisplayName("Guest User");
+      setBio("Sign in to customize your player profile");
     }
-  }, [profile]);
+  }, [profile, user]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Icon } from "./Icon";
 import { useAuth } from "../../hooks/useAuth";
+import { supabase } from "../../lib/supabase";
 
 export interface AuthModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ export interface AuthModalProps {
 
 export function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
@@ -21,8 +23,45 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
   if (!isOpen) return null;
 
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) {
+      setErrorMsg("Please enter your email address.");
+      return;
+    }
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setLoading(true);
+
+    try {
+      const redirectUrl =
+        typeof window !== "undefined" && window.location.origin
+          ? `${window.location.origin}/`
+          : undefined;
+
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: redirectUrl,
+      });
+
+      if (error) {
+        setErrorMsg(error.message);
+      } else {
+        setSuccessMsg("Password reset link sent! Check your inbox.");
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to send reset link.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isForgotPassword) {
+      await handleForgotPassword(e);
+      return;
+    }
+
     setErrorMsg(null);
     setSuccessMsg(null);
     setLoading(true);
@@ -106,10 +145,16 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
             <i />
           </div>
           <h2 style={{ fontSize: "20px", fontWeight: 700, margin: "0 0 6px 0" }}>
-            {isSignUp ? "Join CCC Arena" : "Welcome Back"}
+            {isForgotPassword
+              ? "Reset Password"
+              : isSignUp
+              ? "Join CCC Arena"
+              : "Welcome Back"}
           </h2>
           <p style={{ fontSize: "13px", color: "var(--muted)", margin: 0 }}>
-            {isSignUp
+            {isForgotPassword
+              ? "Enter your email to receive a password recovery link."
+              : isSignUp
               ? "Connect with players, squads, and esports in Ethiopia."
               : "Sign in to access your squad, tournaments, and messages."}
           </p>
@@ -151,7 +196,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
           onSubmit={handleSubmit}
           style={{ display: "flex", flexDirection: "column", gap: "12px" }}
         >
-          {isSignUp && (
+          {isSignUp && !isForgotPassword && (
             <>
               <div>
                 <label
@@ -240,34 +285,63 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
             />
           </div>
 
-          <div>
-            <label
-              style={{
-                display: "block",
-                fontSize: "12px",
-                color: "var(--muted)",
-                marginBottom: "4px",
-              }}
-            >
-              Password *
-            </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              style={{
-                width: "100%",
-                height: "40px",
-                background: "var(--surface)",
-                border: "1px solid var(--line)",
-                borderRadius: "8px",
-                padding: "0 12px",
-                color: "white",
-              }}
-            />
-          </div>
+          {!isForgotPassword && (
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "4px",
+                }}
+              >
+                <label
+                  style={{
+                    fontSize: "12px",
+                    color: "var(--muted)",
+                  }}
+                >
+                  Password *
+                </label>
+                {!isSignUp && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsForgotPassword(true);
+                      setErrorMsg(null);
+                      setSuccessMsg(null);
+                    }}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "var(--muted)",
+                      fontSize: "11px",
+                      cursor: "pointer",
+                      padding: 0,
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                style={{
+                  width: "100%",
+                  height: "40px",
+                  background: "var(--surface)",
+                  border: "1px solid var(--line)",
+                  borderRadius: "8px",
+                  padding: "0 12px",
+                  color: "white",
+                }}
+              />
+            </div>
+          )}
 
           <button
             type="submit"
@@ -281,7 +355,13 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
               opacity: loading ? 0.7 : 1,
             }}
           >
-            {loading ? "Processing..." : isSignUp ? "Create Account" : "Sign In"}
+            {loading
+              ? "Processing..."
+              : isForgotPassword
+              ? "Send Reset Link"
+              : isSignUp
+              ? "Create Account"
+              : "Sign In"}
           </button>
         </form>
 
@@ -291,27 +371,53 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
             marginTop: "16px",
             fontSize: "13px",
             color: "var(--muted)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px",
           }}
         >
-          {isSignUp ? "Already have an account? " : "Don't have an account yet? "}
-          <button
-            type="button"
-            onClick={() => {
-              setIsSignUp(!isSignUp);
-              setErrorMsg(null);
-              setSuccessMsg(null);
-            }}
-            style={{
-              background: "none",
-              border: "none",
-              color: "var(--purple2)",
-              fontWeight: 600,
-              cursor: "pointer",
-              padding: 0,
-            }}
-          >
-            {isSignUp ? "Sign In" : "Sign Up"}
-          </button>
+          {isForgotPassword ? (
+            <button
+              type="button"
+              onClick={() => {
+                setIsForgotPassword(false);
+                setErrorMsg(null);
+                setSuccessMsg(null);
+              }}
+              style={{
+                background: "none",
+                border: "none",
+                color: "var(--purple2)",
+                fontWeight: 600,
+                cursor: "pointer",
+                padding: 0,
+              }}
+            >
+              Back to Sign In
+            </button>
+          ) : (
+            <div>
+              {isSignUp ? "Already have an account? " : "Don't have an account yet? "}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSignUp(!isSignUp);
+                  setErrorMsg(null);
+                  setSuccessMsg(null);
+                }}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "var(--purple2)",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  padding: 0,
+                }}
+              >
+                {isSignUp ? "Sign In" : "Sign Up"}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

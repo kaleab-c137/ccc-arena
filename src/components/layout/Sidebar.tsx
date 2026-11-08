@@ -26,9 +26,13 @@ export function Sidebar({
 }: SidebarProps) {
   const { profile, user } = useAuth();
 
-  const initials = (profile?.display_name || profile?.username || "NA").slice(0, 2).toUpperCase();
-  const displayName = profile?.display_name || profile?.username || "Nahom_A";
-  const levelLabel = `Level ${profile?.level || 42}`;
+  const initials = user
+    ? (profile?.display_name || profile?.username || "U").slice(0, 2).toUpperCase()
+    : "G";
+  const displayName = user
+    ? profile?.display_name || profile?.username || "Arena Player"
+    : "Guest User";
+  const levelLabel = `Level ${profile?.level || 1}`;
 
   return (
     <aside className={`sidebar ${collapsed ? "collapsed" : ""} ${mobileOpen ? "mobile-open" : ""}`}>
