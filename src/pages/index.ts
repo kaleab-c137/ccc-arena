@@ -1,0 +1,12 @@
+export { Home } from "./Home";
+export { DiscoverGames } from "./DiscoverGames";
+export { GameGuideAI } from "./GameGuideAI";
+export { Players } from "./Players";
+export { LookingForGroup } from "./LookingForGroup";
+export { Tournaments } from "./Tournaments";
+export { Live } from "./Live";
+export { Communities } from "./Communities";
+export { Messages } from "./Messages";
+export { DeveloperHub } from "./DeveloperHub";
+export { Profile } from "./Profile";
+export { Admin } from "./Admin";
