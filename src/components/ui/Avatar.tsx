@@ -4,13 +4,24 @@ export interface AvatarProps {
   initials: string;
   color?: string;
   online?: boolean;
+  size?: number;
 }
 
-export function Avatar({ initials, color = "#8b5cf6", online = false }: AvatarProps) {
+export function Avatar({ initials, color = "#4f7bff", online = false, size }: AvatarProps) {
   return (
-    <span className="avatar" style={{ "--avatar": color } as React.CSSProperties}>
-      {initials}
-      {online && <i />}
+    <span
+      className={`avatar ${online ? "is-online" : ""}`}
+      style={
+        {
+          "--avatar": color,
+          width: size ? `${size}px` : undefined,
+          height: size ? `${size}px` : undefined,
+          fontSize: size ? `${size * 0.42}px` : undefined,
+        } as React.CSSProperties
+      }
+    >
+      <span className="avatar-text">{initials}</span>
+      {online && <span className="avatar-dot" />}
     </span>
   );
 }

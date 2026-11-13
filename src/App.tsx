@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import { Sidebar } from "./components/layout/Sidebar";
 import { Topbar } from "./components/layout/Topbar";
 import { Footer } from "./components/layout/Footer";
 import { AuthModal } from "./components/ui/AuthModal";
+import { PageWipe } from "./components/ui/PageWipe";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import {
   Home,
@@ -22,6 +23,7 @@ import type { Page } from "./types";
 
 export function AppContent() {
   const [page, setPage] = useState<Page>("Home");
+  const [wipeTarget, setWipeTarget] = useState<Page | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -31,16 +33,27 @@ export function AppContent() {
   const title = useMemo(() => {
     if (page === "Home") {
       const name = profile?.display_name || profile?.username || user?.email?.split("@")[0];
-      return name ? `Welcome back, ${name}` : "Welcome to CCC Arena";
+      return name ? `WELCOME, ${name.toUpperCase()}` : "CCC ARENA · ETHIOPIA";
     }
-    return page;
+    return page.toUpperCase();
   }, [page, profile, user]);
 
-  const go = (p: Page) => {
-    setPage(p);
-    setMobileOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const go = useCallback(
+    (p: Page) => {
+      if (p === page) return;
+      setWipeTarget(p);
+      setMobileOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [page]
+  );
+
+  const handleWipeComplete = useCallback(() => {
+    if (wipeTarget) {
+      setPage(wipeTarget);
+      setWipeTarget(null);
+    }
+  }, [wipeTarget]);
 
   const content: Record<Page, React.ReactNode> = {
     Home: <Home go={go} />,
@@ -68,6 +81,7 @@ export function AppContent() {
         onNavigate={go}
         onOpenAuth={() => setAuthModalOpen(true)}
       />
+
       {mobileOpen && (
         <button
           className="mobile-scrim"
@@ -75,6 +89,7 @@ export function AppContent() {
           onClick={() => setMobileOpen(false)}
         />
       )}
+
       <main className={`main ${collapsed ? "wide" : ""}`}>
         <Topbar
           page={page}
@@ -89,6 +104,8 @@ export function AppContent() {
         <div className={`content ${page === "Messages" ? "no-pad" : ""}`}>{content[page]}</div>
         {page !== "Messages" && <Footer />}
       </main>
+
+      <PageWipe targetPage={wipeTarget} onWipeComplete={handleWipeComplete} />
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </div>
   );

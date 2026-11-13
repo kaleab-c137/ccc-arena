@@ -9,15 +9,15 @@ export interface SectionTitleProps {
 
 export function SectionTitle({ eyebrow, title, action, onAction }: SectionTitleProps) {
   return (
-    <div className="section-title">
+    <div className="section-head">
       <div>
-        {eyebrow && <small>{eyebrow}</small>}
-        <h2>{title}</h2>
+        {eyebrow && <span className="section-eyebrow">{eyebrow}</span>}
+        <h2 className="section-title">{title}</h2>
       </div>
       {action && (
-        <button className="text-btn" onClick={onAction}>
-          {action}
-          <Icon name="arrow" size={15} />
+        <button className="section-action-btn" onClick={onAction}>
+          <span>{action}</span>
+          <Icon name="arrow" size={14} />
         </button>
       )}
     </div>

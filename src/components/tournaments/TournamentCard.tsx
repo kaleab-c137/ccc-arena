@@ -10,24 +10,29 @@ export function TournamentCard({ tournament }: TournamentCardProps) {
   return (
     <article className="tourney-card">
       <div className="tourney-art">
-        <img src={tournament.image} alt="" />
+        <img src={tournament.image} alt={tournament.title} />
         <div className="date-tile">
-          <b>{day}</b>
-          <span>{month}</span>
+          <b>{day || "28"}</b>
+          <span>{month || "JUN"}</span>
         </div>
-        <span>ONLINE</span>
+        <span>ONLINE CUP</span>
       </div>
       <div className="tourney-body">
-        <small>{tournament.game}</small>
+        <small>{tournament.game.toUpperCase()}</small>
         <h3>{tournament.title}</h3>
         <p>
           <Icon name="users" size={14} />
-          {tournament.teams} · Open registration
+          <span>{tournament.teams} · Open registration</span>
         </p>
         <div>
-          <span>PRIZE POOL</span>
-          <b>{tournament.prize}</b>
-          <button>View tournament</button>
+          <div>
+            <span>PRIZE POOL</span>
+            <b>{tournament.prize}</b>
+          </div>
+          <button className="text-btn">
+            <span>Details</span>
+            <Icon name="arrow" size={14} />
+          </button>
         </div>
       </div>
     </article>

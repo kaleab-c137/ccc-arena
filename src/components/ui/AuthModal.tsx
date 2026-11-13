@@ -100,8 +100,9 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
         position: "fixed",
         inset: 0,
         zIndex: 9999,
-        background: "rgba(9, 11, 17, 0.8)",
-        backdropFilter: "blur(8px)",
+        background: "rgba(9, 10, 13, 0.85)",
+        backdropFilter: "blur(16px)",
+        WebkitBackdropFilter: "blur(16px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -115,8 +116,11 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
           width: "100%",
           maxWidth: "420px",
           position: "relative",
-          boxShadow: "0 20px 40px rgba(0,0,0,0.6)",
+          boxShadow: "0 24px 60px rgba(0,0,0,0.8), 0 0 30px rgba(79, 123, 255, 0.15)",
           border: "1px solid var(--line)",
+          background: "var(--paper)",
+          borderRadius: "var(--radius-lg)",
+          padding: "32px 28px",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -124,38 +128,40 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
           onClick={onClose}
           style={{
             position: "absolute",
-            top: "16px",
-            right: "16px",
+            top: "18px",
+            right: "18px",
             background: "none",
             border: "none",
-            color: "var(--muted)",
+            color: "var(--ink-soft)",
+            cursor: "pointer",
+            padding: "4px",
           }}
           aria-label="Close dialog"
         >
           <Icon name="close" size={18} />
         </button>
 
-        <div style={{ textAlign: "center", marginBottom: "20px" }}>
+        <div style={{ textAlign: "center", marginBottom: "24px" }}>
           <div
             className="brand-mark"
-            style={{ margin: "0 auto 12px auto", width: "36px", height: "36px" }}
+            style={{ margin: "0 auto 16px auto", width: "36px", height: "36px" }}
           >
             <i />
             <i />
             <i />
           </div>
-          <h2 style={{ fontSize: "20px", fontWeight: 700, margin: "0 0 6px 0" }}>
+          <h2 style={{ fontSize: "22px", fontWeight: 800, margin: "0 0 6px 0", letterSpacing: "-0.03em" }}>
             {isForgotPassword
               ? "Reset Password"
               : isSignUp
               ? "Join CCC Arena"
               : "Welcome Back"}
           </h2>
-          <p style={{ fontSize: "13px", color: "var(--muted)", margin: 0 }}>
+          <p style={{ fontSize: "13px", color: "var(--ink-soft)", margin: 0, lineHeight: 1.45 }}>
             {isForgotPassword
               ? "Enter your email to receive a password recovery link."
               : isSignUp
-              ? "Connect with players, squads, and esports in Ethiopia."
+              ? "Connect with players, squads, and esports tournaments across Ethiopia."
               : "Sign in to access your squad, tournaments, and messages."}
           </p>
         </div>
@@ -164,11 +170,11 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
           <div
             style={{
               padding: "10px 14px",
-              background: "rgba(244, 91, 105, 0.15)",
-              border: "1px solid rgba(244, 91, 105, 0.3)",
-              borderRadius: "8px",
-              color: "#f45b69",
-              fontSize: "13px",
+              background: "rgba(255, 71, 87, 0.15)",
+              border: "1px solid rgba(255, 71, 87, 0.35)",
+              borderRadius: "var(--radius-sm)",
+              color: "#ff4757",
+              fontSize: "12.5px",
               marginBottom: "16px",
             }}
           >
@@ -181,10 +187,10 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
             style={{
               padding: "10px 14px",
               background: "rgba(163, 230, 53, 0.15)",
-              border: "1px solid rgba(163, 230, 53, 0.3)",
-              borderRadius: "8px",
-              color: "#a3e635",
-              fontSize: "13px",
+              border: "1px solid rgba(163, 230, 53, 0.35)",
+              borderRadius: "var(--radius-sm)",
+              color: "var(--lime)",
+              fontSize: "12.5px",
               marginBottom: "16px",
             }}
           >
@@ -194,7 +200,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
         <form
           onSubmit={handleSubmit}
-          style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+          style={{ display: "flex", flexDirection: "column", gap: "14px" }}
         >
           {isSignUp && !isForgotPassword && (
             <>
@@ -202,12 +208,14 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 <label
                   style={{
                     display: "block",
-                    fontSize: "12px",
-                    color: "var(--muted)",
-                    marginBottom: "4px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    color: "var(--ink-soft)",
+                    marginBottom: "6px",
                   }}
                 >
-                  Username *
+                  USERNAME *
                 </label>
                 <input
                   type="text"
@@ -217,12 +225,14 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   placeholder="e.g. Liya_Nova"
                   style={{
                     width: "100%",
-                    height: "40px",
+                    height: "42px",
                     background: "var(--surface)",
                     border: "1px solid var(--line)",
-                    borderRadius: "8px",
-                    padding: "0 12px",
-                    color: "white",
+                    borderRadius: "var(--radius-sm)",
+                    padding: "0 14px",
+                    color: "var(--ink)",
+                    outline: "none",
+                    fontSize: "13.5px",
                   }}
                 />
               </div>
@@ -230,12 +240,14 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 <label
                   style={{
                     display: "block",
-                    fontSize: "12px",
-                    color: "var(--muted)",
-                    marginBottom: "4px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    color: "var(--ink-soft)",
+                    marginBottom: "6px",
                   }}
                 >
-                  Display Name
+                  DISPLAY NAME
                 </label>
                 <input
                   type="text"
@@ -244,12 +256,14 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   placeholder="e.g. Liya Nova"
                   style={{
                     width: "100%",
-                    height: "40px",
+                    height: "42px",
                     background: "var(--surface)",
                     border: "1px solid var(--line)",
-                    borderRadius: "8px",
-                    padding: "0 12px",
-                    color: "white",
+                    borderRadius: "var(--radius-sm)",
+                    padding: "0 14px",
+                    color: "var(--ink)",
+                    outline: "none",
+                    fontSize: "13.5px",
                   }}
                 />
               </div>
@@ -260,12 +274,14 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
             <label
               style={{
                 display: "block",
-                fontSize: "12px",
-                color: "var(--muted)",
-                marginBottom: "4px",
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.08em",
+                color: "var(--ink-soft)",
+                marginBottom: "6px",
               }}
             >
-              Email address *
+              EMAIL ADDRESS *
             </label>
             <input
               type="email"
@@ -275,12 +291,14 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
               placeholder="gamer@domain.com"
               style={{
                 width: "100%",
-                height: "40px",
+                height: "42px",
                 background: "var(--surface)",
                 border: "1px solid var(--line)",
-                borderRadius: "8px",
-                padding: "0 12px",
-                color: "white",
+                borderRadius: "var(--radius-sm)",
+                padding: "0 14px",
+                color: "var(--ink)",
+                outline: "none",
+                fontSize: "13.5px",
               }}
             />
           </div>
@@ -292,16 +310,18 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  marginBottom: "4px",
+                  marginBottom: "6px",
                 }}
               >
                 <label
                   style={{
-                    fontSize: "12px",
-                    color: "var(--muted)",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    color: "var(--ink-soft)",
                   }}
                 >
-                  Password *
+                  PASSWORD *
                 </label>
                 {!isSignUp && (
                   <button
@@ -314,7 +334,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                     style={{
                       background: "none",
                       border: "none",
-                      color: "var(--muted)",
+                      color: "var(--accent)",
                       fontSize: "11px",
                       cursor: "pointer",
                       padding: 0,
@@ -332,12 +352,14 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 placeholder="••••••••"
                 style={{
                   width: "100%",
-                  height: "40px",
+                  height: "42px",
                   background: "var(--surface)",
                   border: "1px solid var(--line)",
-                  borderRadius: "8px",
-                  padding: "0 12px",
-                  color: "white",
+                  borderRadius: "var(--radius-sm)",
+                  padding: "0 14px",
+                  color: "var(--ink)",
+                  outline: "none",
+                  fontSize: "13.5px",
                 }}
               />
             </div>
@@ -345,32 +367,36 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
           <button
             type="submit"
-            className="primary-btn"
+            className="book-cta"
             disabled={loading}
             style={{
               marginTop: "8px",
-              height: "42px",
+              height: "44px",
               justifyContent: "center",
               width: "100%",
               opacity: loading ? 0.7 : 1,
+              fontSize: "14.5px",
             }}
           >
-            {loading
-              ? "Processing..."
-              : isForgotPassword
-              ? "Send Reset Link"
-              : isSignUp
-              ? "Create Account"
-              : "Sign In"}
+            <span>
+              {loading
+                ? "Processing..."
+                : isForgotPassword
+                ? "Send Reset Link"
+                : isSignUp
+                ? "Create Account"
+                : "Sign In"}
+            </span>
+            <Icon name="arrow" size={15} />
           </button>
         </form>
 
         <div
           style={{
             textAlign: "center",
-            marginTop: "16px",
+            marginTop: "20px",
             fontSize: "13px",
-            color: "var(--muted)",
+            color: "var(--ink-soft)",
             display: "flex",
             flexDirection: "column",
             gap: "8px",
@@ -387,7 +413,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
               style={{
                 background: "none",
                 border: "none",
-                color: "var(--purple2)",
+                color: "var(--accent)",
                 fontWeight: 600,
                 cursor: "pointer",
                 padding: 0,
@@ -408,7 +434,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 style={{
                   background: "none",
                   border: "none",
-                  color: "var(--purple2)",
+                  color: "var(--accent)",
                   fontWeight: 600,
                   cursor: "pointer",
                   padding: 0,

@@ -10,12 +10,12 @@ export interface PageHeadingProps {
 export function PageHeading({ kicker, title, copy, action }: PageHeadingProps) {
   return (
     <header className="page-heading">
-      <div>
-        <span>{kicker}</span>
-        <h1>{title}</h1>
-        <p>{copy}</p>
+      <div className="page-heading-copy">
+        <span className="page-kicker">{kicker}</span>
+        <h1 className="page-title">{title}</h1>
+        <p className="page-desc">{copy}</p>
       </div>
-      {action}
+      {action && <div className="page-heading-action">{action}</div>}
     </header>
   );
 }
