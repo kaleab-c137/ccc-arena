@@ -1,126 +1,143 @@
-import { useEffect, useState } from "react";
-import { Icon } from "../components/ui/Icon";
-import { Avatar } from "../components/ui/Avatar";
-import { PageHeading } from "../components/ui/PageHeading";
-import { SectionTitle } from "../components/ui/SectionTitle";
-import { adminService } from "../services/admin";
-import { players } from "../lib/mockData";
+import { useEffect, useState, type CSSProperties } from "react";
+import { Counter, PageHead, Spot } from "../components/ui";
+import { adminService } from "../services";
 
 export function Admin() {
-  const [stats, setStats] = useState({
-    totalUsers: 42891,
-    activeGames: 286,
-    tournaments: 48,
-    openReports: 23,
+  const [platformStats, setPlatformStats] = useState({
+    totalUsers: 48230,
+    activeGames: 64,
+    tournaments: 12,
+    openReports: 4,
   });
 
-  const [reviewItems, setReviewItems] = useState([
-    ["Game submission", "Kiros: Origins v1.4", "High"],
-    ["Community report", "Spam · Valorant Addis", "Medium"],
-    ["Developer verification", "Blue Nile Interactive", "Normal"],
-    ["Tournament request", "Hawassa FC Open", "Normal"],
+  const [queue, setQueue] = useState([
+    { id: "1", kind: "Game submission", title: "Kiros: Origins 0.9.5", status: "Pending" },
+    { id: "2", kind: "Community report", title: "Spam in PUBG Mobile ET", status: "Pending" },
+    { id: "3", kind: "Game submission", title: "Gebeta Wars 1.2", status: "Pending" },
+    { id: "4", kind: "Community report", title: "Name change abuse, Valorant Addis", status: "Pending" },
   ]);
 
   useEffect(() => {
-    adminService.getPlatformStats().then(setStats);
+    adminService.getPlatformStats().then((data) => {
+      if (data) {
+        setPlatformStats({
+          totalUsers: data.totalUsers,
+          activeGames: data.activeGames,
+          tournaments: data.tournaments,
+          openReports: data.openReports,
+        });
+      }
+    });
+
+    adminService.getReports().then(({ data }) => {
+      if (data && data.length > 0) {
+        setQueue(
+          data.map((r) => ({
+            id: r.id,
+            kind: r.target_type === "community" ? "Community report" : "Player report",
+            title: r.reason || "Reported content",
+            status:
+              r.status === "under_review"
+                ? "Pending"
+                : r.status === "resolved"
+                  ? "Approved"
+                  : "Rejected",
+          })),
+        );
+      }
+    });
   }, []);
 
-  const handleDismiss = (index: number) => {
-    setReviewItems((prev) => prev.filter((_, i) => i !== index));
+  const act = async (id: string, idx: number, status: string) => {
+    setQueue(queue.map((q, j) => (j === idx ? { ...q, status } : q)));
+    await adminService.updateReportStatus(
+      id,
+      status === "Approved" ? "resolved" : "dismissed",
+    );
   };
 
+  const weeks = [42, 55, 48, 66, 72, 61, 84, 90, 78, 96, 88, 104];
+
   return (
-    <div className="page-stack">
-      <PageHeading
-        kicker="ADMIN CONTROL CENTER"
-        title="Platform overview."
-        copy="Monitor growth, review submissions, moderate communities, and keep the arena healthy."
+    <div className="page wrap">
+      <PageHead
+        index="12"
+        kicker="Admin console"
+        title="The arena,"
+        accent="at a glance"
+        lead="Registered users, active games, running tournaments and the reports waiting on you."
       />
-      <div className="metric-grid">
-        <div>
-          <Icon name="users" />
-          <span>TOTAL USERS</span>
-          <b>{stats.totalUsers.toLocaleString()}</b>
-          <small>+12.8% vs last month</small>
-        </div>
-        <div>
-          <Icon name="gamepad" />
-          <span>ACTIVE GAMES</span>
-          <b>{stats.activeGames}</b>
-          <small>14 pending review</small>
-        </div>
-        <div>
-          <Icon name="trophy" />
-          <span>TOURNAMENTS</span>
-          <b>{stats.tournaments}</b>
-          <small>12 active now</small>
-        </div>
-        <div>
-          <Icon name="shield" />
-          <span>OPEN REPORTS</span>
-          <b>{stats.openReports}</b>
-          <small>8 high priority</small>
-        </div>
+      <div className="dev-stats dev-stats--4">
+        <Spot className="stat">
+          <small className="mono">Registered users</small>
+          <b>
+            <Counter to={platformStats.totalUsers} />
+          </b>
+        </Spot>
+        <Spot className="stat">
+          <small className="mono">Active games</small>
+          <b>
+            <Counter to={platformStats.activeGames} />
+          </b>
+        </Spot>
+        <Spot className="stat">
+          <small className="mono">Ongoing tournaments</small>
+          <b>
+            <Counter to={platformStats.tournaments} />
+          </b>
+        </Spot>
+        <Spot className="stat">
+          <small className="mono">Open reports</small>
+          <b>
+            <Counter to={queue.filter((q) => q.status === "Pending").length} />
+          </b>
+        </Spot>
       </div>
-      <div className="admin-grid">
-        <section className="panel chart-panel">
-          <SectionTitle title="Platform activity" action="Last 30 days" />
-          <div className="fake-chart">
-            {[38, 54, 43, 68, 63, 82, 71, 93, 78, 100, 89, 112].map((h, i) => (
-              <i style={{ height: h }} key={i} />
+      <div className="admin">
+        <Spot className="chart">
+          <h3 className="board__title">Weekly active players (thousands)</h3>
+          <div className="chart__bars">
+            {weeks.map((w, i) => (
+              <span key={i} style={{ "--h": `${(w / 104) * 100}%`, "--i": i } as CSSProperties}>
+                <b className="mono">{w}</b>
+              </span>
             ))}
           </div>
-          <div className="chart-labels">
-            <span>JUN 01</span>
-            <span>JUN 08</span>
-            <span>JUN 15</span>
-            <span>JUN 22</span>
-          </div>
-        </section>
-        <section className="panel review-queue">
-          <SectionTitle title="Review queue" action="View all" />
-          {reviewItems.map((r, idx) => (
-            <div key={r[1]}>
-              <span className={r[2].toLowerCase()}>{r[2]}</span>
-              <div>
-                <small>{r[0]}</small>
-                <b>{r[1]}</b>
-              </div>
-              <button
-                aria-label={`Review ${r[1]}`}
-                onClick={() => handleDismiss(idx)}
-                title="Mark reviewed"
-              >
-                <Icon name="check" size={15} />
-              </button>
+        </Spot>
+        <div className="queue">
+          <h3 className="board__title">Review queue</h3>
+          {queue.map((q, i) => (
+            <div key={q.id + q.title} className={`qrow is-${q.status.toLowerCase()}`}>
+              <span>
+                <small className="mono muted">{q.kind}</small>
+                <b>{q.title}</b>
+              </span>
+              {q.status === "Pending" ? (
+                <span className="qrow__act">
+                  <button
+                    className="btn btn--sm btn--ghost"
+                    onClick={() => act(q.id, i, "Rejected")}
+                  >
+                    Reject
+                  </button>
+                  <button
+                    className="btn btn--sm btn--lime"
+                    onClick={() => act(q.id, i, "Approved")}
+                  >
+                    Approve
+                  </button>
+                </span>
+              ) : (
+                <span className={`tag ${q.status === "Approved" ? "tag--lime" : "tag--red"}`}>
+                  {q.status}
+                </span>
+              )}
             </div>
           ))}
-        </section>
-      </div>
-      <section className="panel admin-table">
-        <SectionTitle title="Recent users" action="Manage users" />
-        <div className="table-row head">
-          <span>USER</span>
-          <span>ROLE</span>
-          <span>STATUS</span>
-          <span>JOINED</span>
-          <span>LAST ACTIVE</span>
         </div>
-        {players.map((p, i) => (
-          <div className="table-row" key={p.name}>
-            <span>
-              <Avatar initials={p.initials} color={p.color} />
-              <b>{p.name}</b>
-            </span>
-            <span>{i === 1 ? "Developer" : "Player"}</span>
-            <span className="status-active">
-              <i /> Active
-            </span>
-            <span>Jun {12 + i}, 2025</span>
-            <span>{i + 2} min ago</span>
-          </div>
-        ))}
-      </section>
+      </div>
     </div>
   );
 }
+
+export default Admin;

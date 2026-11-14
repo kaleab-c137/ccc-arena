@@ -1,73 +1,116 @@
-import { useEffect, useState } from "react";
-import { Icon } from "../components/ui/Icon";
-import { PageHeading } from "../components/ui/PageHeading";
-import { PlayerCard } from "../components/players/PlayerCard";
-import { playersService } from "../services/players";
-import { useAuth } from "../hooks/useAuth";
-import type { Player } from "../types";
+import { useEffect, useState, type CSSProperties } from "react";
+import { PLAYERS } from "../data";
+import { Avatar, Chips, Icon, PageHead, Spot } from "../components/ui";
+import { useAuth } from "../hooks";
+import { playersService } from "../services";
+
+const PFILTERS = ["Everyone", "Competitive", "Casual", "Online now"] as const;
 
 export function Players() {
-  const [playersList, setPlayersList] = useState<Player[]>([]);
-  const [added, setAdded] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
   const { user } = useAuth();
+  const [f, setF] = useState<(typeof PFILTERS)[number]>("Everyone");
+  const [q, setQ] = useState("");
+  const [added, setAdded] = useState<string[]>([]);
+  const [playersList, setPlayersList] = useState(PLAYERS);
 
   useEffect(() => {
-    playersService.getPlayers().then(setPlayersList);
+    playersService.getPlayers().then((data) => {
+      if (data && data.length > 0) {
+        setPlayersList(
+          data.map((p, idx) => ({
+            name: p.name,
+            game: p.game,
+            rank: "Tier " + (idx + 1),
+            style: idx % 2 === 0 ? "Competitive" : "Casual",
+            city: idx % 3 === 0 ? "Addis Ababa" : idx % 3 === 1 ? "Hawassa" : "Adama",
+            match: p.match,
+            online: p.online,
+            tone: p.color || "#a3e635",
+          })),
+        );
+      }
+    });
   }, []);
 
-  const handleToggleAdd = async (name: string) => {
-    if (added.includes(name)) return;
-    setAdded((prev) => [...prev, name]);
-    if (user) {
-      await playersService.sendFriendRequest(user.id, name);
+  const handleAdd = (name: string) => {
+    if (!added.includes(name)) {
+      setAdded([...added, name]);
+      if (user) {
+        playersService.sendFriendRequest(user.id, "target-id");
+      }
+    } else {
+      setAdded(added.filter((x) => x !== name));
     }
   };
 
-  const filteredPlayers = playersList.filter(
+  const list = playersList.filter(
     (p) =>
-      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.game.toLowerCase().includes(searchQuery.toLowerCase()),
+      (f === "Everyone" || (f === "Online now" ? p.online : p.style === f)) &&
+      `${p.name} ${p.game} ${p.city}`.toLowerCase().includes(q.toLowerCase()),
   );
 
   return (
-    <div className="page-stack">
-      <PageHeading
-        kicker="PLAYER NETWORK"
-        title="Find your next teammate."
-        copy="Match by game, rank, playstyle, language, and timezone—not just chance."
-        action={
-          <button className="primary-btn">
-            <Icon name="users" /> Friend requests <b>{added.length > 0 ? added.length : 4}</b>
-          </button>
-        }
+    <div className="page wrap">
+      <PageHead
+        index="04"
+        kicker="Players"
+        title="Find your"
+        accent="duo, trio, five"
+        lead="Players across Ethiopia, ranked by how well they match your games, rank and hours."
       />
-      <div className="filter-bar">
-        <label>
+      <div className="toolbar">
+        <label className="field field--search">
           <Icon name="search" />
           <input
-            placeholder="Search players..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search name, game or city"
+            aria-label="Search players"
           />
         </label>
-        {["Game: Any", "Location: Ethiopia", "Skill level", "Playstyle"].map((x) => (
-          <button key={x}>
-            {x}
-            <Icon name="chevron" size={14} />
-          </button>
-        ))}
+        <Chips items={PFILTERS} value={f} onChange={setF} label="Filter players" />
       </div>
-      <div className="player-grid">
-        {filteredPlayers.map((p) => (
-          <PlayerCard
-            key={p.name}
-            player={p}
-            isAdded={added.includes(p.name)}
-            onToggleAdd={handleToggleAdd}
-          />
-        ))}
+      <div className="players">
+        {list.map((p) => {
+          const on = added.includes(p.name);
+          return (
+            <Spot as="article" key={p.name} className="pcard">
+              <div className="pcard__top">
+                <Avatar name={p.name} tone={p.tone} online={p.online} size={56} />
+                <span className="match" style={{ "--p": p.match } as CSSProperties}>
+                  {p.match}%
+                </span>
+              </div>
+              <h3>{p.name}</h3>
+              <p className="muted">
+                <Icon name="pin" size={14} /> {p.city} · {p.online ? "Online" : "Offline"}
+              </p>
+              <div className="pcard__tags">
+                <span className="tag">{p.game}</span>
+                <span className="tag">{p.rank}</span>
+                <span className="tag">{p.style}</span>
+              </div>
+              <button
+                className={`btn btn--sm ${on ? "btn--ghost" : "btn--lime"}`}
+                onClick={() => handleAdd(p.name)}
+              >
+                {on ? (
+                  <>
+                    <Icon name="check" size={15} /> Request sent
+                  </>
+                ) : (
+                  <>
+                    <Icon name="plus" size={15} /> Add teammate
+                  </>
+                )}
+              </button>
+            </Spot>
+          );
+        })}
+        {list.length === 0 && <p className="empty">No players match that search.</p>}
       </div>
     </div>
   );
 }
+
+export default Players;

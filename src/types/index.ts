@@ -1,52 +1,10 @@
-export type Page =
-  | "Home"
-  | "Discover Games"
-  | "GameGuide AI"
-  | "Players"
-  | "Looking for Group"
-  | "Tournaments"
-  | "Live"
-  | "Communities"
-  | "Messages"
-  | "Developer Hub"
-  | "Profile"
-  | "Admin";
-
-export type IconName =
-  | "home"
-  | "compass"
-  | "sparkles"
-  | "users"
-  | "group"
-  | "trophy"
-  | "live"
-  | "community"
-  | "message"
-  | "code"
-  | "search"
-  | "bell"
-  | "settings"
-  | "chevron"
-  | "play"
-  | "arrow"
-  | "plus"
-  | "clock"
-  | "location"
-  | "gamepad"
-  | "filter"
-  | "send"
-  | "shield"
-  | "menu"
-  | "close"
-  | "check"
-  | "eye"
-  | "chart"
-  | "upload"
-  | "telegram";
+export type { Route } from "../data";
+export type { IconName } from "../components/ui/Icon";
+export type { Database } from "./database";
 
 export interface NavItem {
-  page: Page;
-  icon: IconName;
+  page: string;
+  icon: string;
 }
 
 export interface Game {
@@ -90,3 +48,10 @@ export interface CommunityItem {
   image: string;
   initials: string;
 }
+
+// Aliases for backwards compatibility
+export type LegacyGame = Game;
+export type LegacyPlayer = Player;
+export type LegacyTournament = Tournament;
+export type LegacyStreamItem = StreamItem;
+export type LegacyCommunityItem = CommunityItem;

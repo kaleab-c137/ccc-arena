@@ -1,273 +1,208 @@
-import { useEffect, useState } from "react";
-import { Icon } from "../components/ui/Icon";
-import { Avatar } from "../components/ui/Avatar";
-import { GameInviteCard } from "../components/messaging/GameInviteCard";
-import { messagingService, type MessageItem, type ConversationItem } from "../services/messaging";
-import { useAuth } from "../hooks/useAuth";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Avatar, Icon } from "../components/ui";
+import { useAuth } from "../hooks";
+import { messagingService } from "../services";
+
+type Msg = { from: "me" | "them"; text: string; invite?: boolean };
 
 export function Messages() {
-  const [conversations, setConversations] = useState<ConversationItem[]>([]);
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [message, setMessage] = useState("");
-  const [chatMessages, setChatMessages] = useState<MessageItem[]>([]);
-  const [loadingMessages, setLoadingMessages] = useState(false);
-  const { user, profile } = useAuth();
-
-  const defaultChats = [
+  const { user } = useAuth();
+  const convos = [
     {
-      id: "demo-conv-1",
-      title: "Liya_Nova",
-      last_message_text: "Want to queue after the match?",
-      last_message_at: "7:46 PM",
-      unread_count: 0,
-      partner_name: "Liya_Nova",
-      partner_initials: "LN",
-      partner_color: "#ad82ff",
+      name: "Arena public chat",
+      sub: "128 online",
+      tone: "#a3e635",
+      unread: 12,
+      status: "Public channel",
+      game: "",
+      mutual: [] as string[],
     },
     {
-      id: "demo-conv-2",
-      title: "KebedeX",
-      last_message_text: "That final rotation was wild.",
-      last_message_at: "2m",
-      unread_count: 0,
-      partner_name: "KebedeX",
-      partner_initials: "KX",
-      partner_color: "#70d9a8",
+      name: "NovaET",
+      sub: "Queue after the match?",
+      tone: "#a3e635",
+      unread: 2,
+      status: "In game",
+      game: "Valorant · Competitive · 9–7",
+      mutual: ["Valorant Addis", "Ethio Esports Network"],
     },
     {
-      id: "demo-conv-3",
-      title: "Valorant Addis",
-      last_message_text: "Nahom: custom lobby is open",
-      last_message_at: "12m",
-      unread_count: 3,
-      partner_name: "Valorant Addis",
-      partner_initials: "VA",
-      partner_color: "#69a8ff",
+      name: "Kiro",
+      sub: "Lobby is open",
+      tone: "#8b5cf6",
+      unread: 0,
+      status: "Online",
+      game: "Apex Legends · Lobby",
+      mutual: ["PUBG Mobile ET"],
+    },
+    {
+      name: "Selam",
+      sub: "gg! same time tomorrow",
+      tone: "#f472b6",
+      unread: 0,
+      status: "Away",
+      game: "",
+      mutual: ["Strategy Table"],
     },
   ];
-
-  const currentConversations = conversations.length > 0 ? conversations : defaultChats;
-  const activeConversation = currentConversations[activeIdx] || currentConversations[0];
+  const [active, setActive] = useState(1);
+  const [threads, setThreads] = useState<Record<number, Msg[]>>({
+    0: [
+      { from: "them", text: "NovaET: Anyone joining the community customs tonight?" },
+      { from: "them", text: "Kiro: I can host an Apex lobby after the stream." },
+    ],
+    1: [
+      { from: "them", text: "Are you free for two ranked games?" },
+      { from: "me", text: "Yes. I’ll join after the qualifier." },
+      { from: "them", text: "", invite: true },
+    ],
+    2: [{ from: "them", text: "Lobby is open, code is in the invite." }],
+    3: [{ from: "them", text: "gg! same time tomorrow" }],
+  });
+  const [unread, setUnread] = useState(convos.map((c) => c.unread));
+  const [draft, setDraft] = useState("");
+  const [typing, setTyping] = useState(false);
+  const [partied, setPartied] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  const c = convos[active];
 
   useEffect(() => {
-    if (user) {
-      messagingService.getConversations(user.id).then((convs) => {
-        if (convs && convs.length > 0) {
-          setConversations(convs);
-        }
-      });
-    }
-  }, [user]);
+    end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [threads, active, typing]);
 
-  useEffect(() => {
-    if (!activeConversation) return;
+  const open = (i: number) => {
+    setActive(i);
+    setUnread(unread.map((u, j) => (j === i ? 0 : u)));
+  };
 
-    if (user && !activeConversation.id.startsWith("demo-")) {
-      setLoadingMessages(true);
-      messagingService.getMessages(activeConversation.id, user.id).then((msgs) => {
-        setChatMessages(msgs);
-        setLoadingMessages(false);
-      });
-
-      const unsubscribe = messagingService.subscribeToConversation(
-        activeConversation.id,
-        (newMsg) => {
-          const d = new Date(newMsg.created_at);
-          setChatMessages((prev) => [
-            ...prev,
-            {
-              id: newMsg.id,
-              sender_id: newMsg.sender_id,
-              message_text: newMsg.message_text,
-              message_type: newMsg.message_type || "text",
-              created_at: newMsg.created_at,
-              timeLabel: d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-              isMine: newMsg.sender_id === user.id,
-            },
-          ]);
-        }
-      );
-
-      return () => {
-        unsubscribe();
-      };
-    } else {
-      // Demo conversation initial messages
-      setChatMessages([
-        {
-          id: "1",
-          sender_id: "other",
-          message_text: "Hey! Saw we have a 96% playstyle match. Up for a few games tonight?",
-          message_type: "text",
-          created_at: new Date().toISOString(),
-          timeLabel: "7:42 PM",
-          isMine: false,
-        },
-        {
-          id: "2",
-          sender_id: user?.id || "me",
-          message_text: "Absolutely. I’ll be on after the Addis Masters match.",
-          message_type: "text",
-          created_at: new Date().toISOString(),
-          timeLabel: "7:44 PM",
-          isMine: true,
-        },
-        {
-          id: "3",
-          sender_id: "other",
-          message_text: activeConversation.last_message_text || "Ready when you are!",
-          message_type: "text",
-          created_at: new Date().toISOString(),
-          timeLabel: "7:46 PM",
-          isMine: false,
-        },
-      ]);
-    }
-  }, [activeConversation?.id, user]);
-
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const send = async (e: FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) return;
+    const text = draft.trim();
+    if (!text) return;
+    setThreads({ ...threads, [active]: [...(threads[active] ?? []), { from: "me", text }] });
+    setDraft("");
 
-    const newMsg: MessageItem = {
-      id: `${Date.now()}`,
-      sender_id: user?.id || "me",
-      message_text: message,
-      message_type: "text",
-      created_at: new Date().toISOString(),
-      timeLabel: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
-      isMine: true,
-    };
-
-    setChatMessages((prev) => [...prev, newMsg]);
-    setMessage("");
-
-    if (user && !activeConversation.id.startsWith("demo-")) {
+    if (user) {
       await messagingService.sendMessage({
-        conversation_id: activeConversation.id,
+        conversation_id: "general-public-chat",
         sender_id: user.id,
-        message_text: newMsg.message_text,
+        message_text: text,
       });
     }
   };
 
+  // Typing indicator when the other side is in game.
+  useEffect(() => {
+    if (active !== 1) return;
+    const a = window.setTimeout(() => setTyping(true), 1800);
+    const b = window.setTimeout(() => setTyping(false), 4200);
+    return () => {
+      window.clearTimeout(a);
+      window.clearTimeout(b);
+    };
+  }, [active, threads]);
+
   return (
-    <div className="messages-page">
-      <aside className="chat-list">
-        <div className="chat-head">
-          <h2>Messages</h2>
-          <button aria-label="New message">
-            <Icon name="plus" />
-          </button>
-        </div>
-        <label>
-          <Icon name="search" />
-          <input placeholder="Search conversations" />
-        </label>
-        {currentConversations.map((c, i) => (
+    <div className="chat">
+      <aside className="chat__list">
+        <h1>Messages</h1>
+        {convos.map((x, i) => (
           <button
-            className={activeIdx === i ? "active" : ""}
-            onClick={() => setActiveIdx(i)}
-            key={c.id}
+            key={x.name}
+            className={`convo ${i === active ? "is-on" : ""}`}
+            onClick={() => open(i)}
           >
-            <Avatar initials={c.partner_initials || "PL"} color={c.partner_color} online={i < 2} />
-            <div>
-              <b>{c.title}</b>
-              <span>{c.last_message_text}</span>
-            </div>
-            <small>{c.last_message_at.includes("T") ? "now" : c.last_message_at}</small>
-            {c.unread_count > 0 && <i />}
+            {i === 0 ? (
+              <span className="convo__public">
+                <Icon name="users" />
+              </span>
+            ) : (
+              <Avatar name={x.name} tone={x.tone} online={x.status !== "Away"} size={42} />
+            )}
+            <span className="convo__text">
+              <b>{x.name}</b>
+              <small>{x.sub}</small>
+            </span>
+            {unread[i] > 0 && <span className="badge">{unread[i]}</span>}
           </button>
         ))}
       </aside>
-
-      <section className="conversation">
+      <section className="chat__thread">
         <header>
-          <Avatar
-            initials={activeConversation?.partner_initials || "PL"}
-            color={activeConversation?.partner_color}
-            online
-          />
-          <div>
-            <h3>{activeConversation?.title}</h3>
-            <span>Online · Playing Valorant</span>
-          </div>
-          <button aria-label="Group members">
-            <Icon name="users" />
-          </button>
-          <button aria-label="Conversation settings">
-            <Icon name="settings" />
-          </button>
+          <b>{c.name}</b>
+          <small className={c.status === "In game" ? "lime" : "muted"}>{c.status}</small>
         </header>
-
-        <div className="messages">
-          <span className="day">TODAY</span>
-          {loadingMessages ? (
-            <p style={{ textAlign: "center", color: "var(--muted)", fontSize: "13px" }}>
-              Loading messages...
-            </p>
-          ) : chatMessages.length === 0 ? (
-            <p style={{ textAlign: "center", color: "var(--muted)", fontSize: "13px" }}>
-              No messages yet. Send a greeting to start the conversation!
-            </p>
-          ) : (
-            chatMessages.map((m, idx) => (
-              <div key={m.id || idx}>
-                <div className={`bubble ${m.isMine ? "mine" : "theirs"}`}>
-                  {m.message_text}
-                  <small>{m.timeLabel}</small>
-                </div>
-                {idx === 1 && (
-                  <GameInviteCard game="Valorant · Competitive" partySize="Party 2 / 5" />
-                )}
+        <div className="thread">
+          {(threads[active] ?? []).map((m, i) =>
+            m.invite ? (
+              <div key={i} className="invite">
+                <span className="invite__icon">
+                  <Icon name="play" />
+                </span>
+                <span>
+                  <small className="mono">Game invite</small>
+                  <b>Valorant · Competitive · 3/5</b>
+                </span>
+                <button
+                  className={`btn btn--sm ${partied ? "btn--ghost" : "btn--lime"}`}
+                  onClick={() => setPartied(!partied)}
+                >
+                  {partied ? "In party" : "Join party"}
+                </button>
               </div>
-            ))
+            ) : (
+              <p key={i} className={`bubble ${m.from === "me" ? "is-me" : ""}`}>
+                {m.text}
+              </p>
+            ),
           )}
+          {typing && (
+            <p className="bubble typing" aria-label={`${c.name} is typing`}>
+              <i />
+              <i />
+              <i />
+            </p>
+          )}
+          <div ref={end} />
         </div>
-
-        <form onSubmit={handleSendMessage}>
-          <button type="button" aria-label="Add attachment">
-            <Icon name="plus" />
-          </button>
+        <form onSubmit={send}>
           <input
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder={`Message ${activeConversation?.title || "player"}`}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={`Message ${c.name}`}
+            aria-label="Message"
           />
-          <button className="send" aria-label="Send">
+          <button className="btn btn--lime" aria-label="Send">
             <Icon name="send" />
           </button>
         </form>
       </section>
-
-      <aside className="friend-detail">
-        <Avatar
-          initials={activeConversation?.partner_initials || "PL"}
-          color={activeConversation?.partner_color}
-          online
-        />
-        <h3>{activeConversation?.title}</h3>
-        <p>Competitive · Team player</p>
-        <div>
-          <button aria-label="Game profile">
-            <Icon name="gamepad" />
-          </button>
-          <button aria-label="Social profile">
-            <Icon name="users" />
-          </button>
-          <button aria-label="User settings">
-            <Icon name="settings" />
-          </button>
-        </div>
-        <hr />
-        <span>CURRENTLY PLAYING</span>
-        <b>Valorant</b>
-        <p>Competitive · 00:48:12</p>
-        <hr />
-        <span>MUTUAL COMMUNITIES</span>
-        <b>Valorant Addis</b>
-        <b>Ethio Esports Network</b>
+      <aside className="chat__side">
+        {active === 0 ? (
+          <>
+            <span className="convo__public is-big">
+              <Icon name="users" size={28} />
+            </span>
+            <h2>Arena public chat</h2>
+            <p className="muted">Everyone on CCC Arena can read and post here. Keep it friendly.</p>
+          </>
+        ) : (
+          <>
+            <Avatar name={c.name} tone={c.tone} online={c.status !== "Away"} size={80} />
+            <h2>{c.name}</h2>
+            <span className={`tag ${c.status === "In game" ? "tag--lime" : ""}`}>{c.status}</span>
+            {c.game && <p className="muted">{c.game}</p>}
+            <h3 className="mono">Mutual communities</h3>
+            <ul>
+              {c.mutual.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </>
+        )}
       </aside>
     </div>
   );
 }
+
+export default Messages;

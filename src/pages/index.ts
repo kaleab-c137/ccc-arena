@@ -1,12 +1,12 @@
 export { Home } from "./Home";
-export { DiscoverGames } from "./DiscoverGames";
-export { GameGuideAI } from "./GameGuideAI";
+export { Games } from "./Games";
+export { Guide } from "./Guide";
 export { Players } from "./Players";
-export { LookingForGroup } from "./LookingForGroup";
+export { LFG } from "./LFG";
 export { Tournaments } from "./Tournaments";
 export { Live } from "./Live";
 export { Communities } from "./Communities";
 export { Messages } from "./Messages";
-export { DeveloperHub } from "./DeveloperHub";
+export { Developers } from "./Developers";
 export { Profile } from "./Profile";
 export { Admin } from "./Admin";

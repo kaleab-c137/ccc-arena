@@ -1,27 +1,32 @@
-import React from "react";
+import type { CSSProperties } from "react";
 
-export interface AvatarProps {
-  initials: string;
-  color?: string;
+export function Avatar({
+  name,
+  tone = "#a3e635",
+  online,
+  size = 40,
+}: {
+  name: string;
+  tone?: string;
   online?: boolean;
   size?: number;
-}
+}) {
+  const initials = name
+    .replace(/[^A-Za-z ]/g, " ")
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-export function Avatar({ initials, color = "#4f7bff", online = false, size }: AvatarProps) {
   return (
     <span
-      className={`avatar ${online ? "is-online" : ""}`}
-      style={
-        {
-          "--avatar": color,
-          width: size ? `${size}px` : undefined,
-          height: size ? `${size}px` : undefined,
-          fontSize: size ? `${size * 0.42}px` : undefined,
-        } as React.CSSProperties
-      }
+      className="avatar"
+      style={{ "--tone": tone, width: size, height: size } as CSSProperties}
     >
-      <span className="avatar-text">{initials}</span>
-      {online && <span className="avatar-dot" />}
+      {initials || name.slice(0, 2).toUpperCase()}
+      {online !== undefined && <i className={online ? "on" : ""} />}
     </span>
   );
 }

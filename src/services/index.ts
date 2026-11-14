@@ -1,7 +1,11 @@
-/**
- * Service interfaces and client placeholders for CCC Arena
- * (Supabase, Telegram Payment verification, and AI GameGuide)
- */
+export * from "./admin";
+export * from "./communities";
+export * from "./games";
+export * from "./lfg";
+export * from "./messaging";
+export * from "./payment";
+export * from "./players";
+export * from "./tournaments";
 
 export interface ServiceResponse<T> {
   data: T | null;

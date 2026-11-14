@@ -1,211 +1,213 @@
 import { useEffect, useState } from "react";
-import { Icon } from "../components/ui/Icon";
-import { PageHeading } from "../components/ui/PageHeading";
-import { SectionTitle } from "../components/ui/SectionTitle";
-import { TournamentCard } from "../components/tournaments/TournamentCard";
-import { IMG } from "../lib/constants";
-import { tournamentsService, type TournamentDetail } from "../services/tournaments";
-import { useAuth } from "../hooks/useAuth";
+import { EVENTS, IMG } from "../data";
+import { Bar, Chips, Counter, Icon, Magnetic, PageHead, Rise, Spot } from "../components/ui";
+import { useAuth } from "../hooks";
+import { tournamentsService } from "../services";
 
-export function Tournaments() {
-  const [tournamentsList, setTournamentsList] = useState<TournamentDetail[]>([]);
-  const [registeredTourneyIds, setRegisteredTourneyIds] = useState<string[]>([]);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [feedbackMsg, setFeedbackMsg] = useState<{ text: string; error?: boolean } | null>(null);
+const BRACKET = {
+  Quarterfinals: [
+    ["Axum Five", "Nova ET"],
+    ["Lion Esports", "Habesha Hawks"],
+    ["Entoto Kings", "Rift Runners"],
+    ["Blue Nile", "Sheba Squad"],
+  ],
+  Semifinals: [
+    ["Nova ET", "Lion Esports"],
+    ["Entoto Kings", "Blue Nile"],
+  ],
+  Final: [["Nova ET", "Entoto Kings"]],
+} as const;
+type Round = keyof typeof BRACKET;
+
+export function Tournaments({ openAuth }: { openAuth?: () => void }) {
   const { user } = useAuth();
+  const [events, setEvents] = useState(EVENTS);
+  const [reg, setReg] = useState<string[]>([]);
+  const [round, setRound] = useState<Round>("Quarterfinals");
+  const [team, setTeam] = useState<string | null>("Nova ET");
+  const [error, setError] = useState("");
+  const featured = events[0];
 
   useEffect(() => {
-    loadTournaments();
-  }, [user]);
-
-  async function loadTournaments() {
-    const list = await tournamentsService.getTournaments();
-    setTournamentsList(list);
+    tournamentsService.getTournaments().then((data) => {
+      if (data && data.length > 0) {
+        setEvents(
+          data.map((t) => ({
+            name: t.title,
+            game: `${t.game} · ${t.is_online ? "Online" : "LAN"}`,
+            date: t.date,
+            status: t.status === "registration_open" ? "Registration open" : "In progress",
+            venue: t.venue,
+            prize: t.prize,
+            teams: t.registered_teams,
+            cap: t.max_teams,
+            image: t.image || IMG.arcade,
+          })),
+        );
+      }
+    });
 
     if (user) {
-      const registeredIds = await tournamentsService.getUserRegistrations(user.id);
-      setRegisteredTourneyIds(registeredIds);
+      tournamentsService.getUserRegistrations(user.id).then((regs) => {
+        if (regs && regs.length > 0) {
+          setReg(regs);
+        }
+      });
     }
-  }
+  }, [user]);
 
-  const featuredTourney = tournamentsList[0];
-  const isFeaturedRegistered = featuredTourney && registeredTourneyIds.includes(featuredTourney.id);
-
-  const handleToggleRegistration = async (tourney: TournamentDetail) => {
+  const toggle = async (name: string) => {
     if (!user) {
-      setFeedbackMsg({ text: "Please sign in to register your team.", error: true });
+      if (openAuth) openAuth();
       return;
     }
 
-    setActionLoading(true);
-    setFeedbackMsg(null);
-
-    const isReg = registeredTourneyIds.includes(tourney.id);
-
-    if (isReg) {
-      const { error } = await tournamentsService.cancelRegistration(tourney.id, user.id);
-      if (error) {
-        setFeedbackMsg({ text: "Failed to cancel registration.", error: true });
-      } else {
-        setRegisteredTourneyIds((prev) => prev.filter((id) => id !== tourney.id));
-        setFeedbackMsg({ text: `Registration cancelled for ${tourney.title}.` });
-        loadTournaments();
-      }
-    } else {
-      if (tourney.registered_teams >= tourney.max_teams) {
-        setFeedbackMsg({ text: "Registration is full for this tournament.", error: true });
-        setActionLoading(false);
-        return;
-      }
-
-      const teamName = `${user.email?.split("@")[0] || "Squad"} Gaming`;
-      const { error } = await tournamentsService.registerTeam(tourney.id, teamName, user.id);
-      if (error) {
-        setFeedbackMsg({ text: error.message || "Failed to register team.", error: true });
-      } else {
-        setRegisteredTourneyIds((prev) => [...prev, tourney.id]);
-        setFeedbackMsg({ text: `Successfully registered ${teamName}!` });
-        loadTournaments();
-      }
+    const e = events.find((x) => x.name === name)!;
+    const inIt = reg.includes(name);
+    if (!inIt && e.teams >= e.cap) {
+      setError(`${name} is full.`);
+      return;
     }
-    setActionLoading(false);
+    setError("");
+    setEvents(
+      events.map((x) => (x.name === name ? { ...x, teams: x.teams + (inIt ? -1 : 1) } : x)),
+    );
+    setReg(inIt ? reg.filter((x) => x !== name) : [...reg, name]);
+
+    if (inIt) {
+      await tournamentsService.cancelRegistration(name, user.id);
+    } else {
+      await tournamentsService.registerTeam(name, "Team CCC", user.id);
+    }
   };
 
   return (
-    <div className="page-stack">
-      <PageHeading
-        kicker="COMPETITIVE ARENA"
-        title="Compete for more."
-        copy="From local grassroots brackets to international qualifiers—your road to the podium starts here."
+    <div className="page wrap">
+      <PageHead
+        index="06"
+        kicker="Tournaments"
+        title="Brackets with"
+        accent="real stakes"
+        lead="Prize pools paid in birr, seats checked live, venues from Millennium Hall to your own room."
       />
-
-      {feedbackMsg && (
-        <div
-          style={{
-            padding: "10px 16px",
-            borderRadius: "8px",
-            background: feedbackMsg.error ? "rgba(244, 91, 105, 0.15)" : "rgba(163, 230, 53, 0.15)",
-            border: `1px solid ${feedbackMsg.error ? "rgba(244, 91, 105, 0.3)" : "rgba(163, 230, 53, 0.3)"}`,
-            color: feedbackMsg.error ? "#f45b69" : "#a3e635",
-            fontSize: "13px",
-            marginBottom: "16px",
-          }}
-        >
-          {feedbackMsg.text}
-        </div>
-      )}
-
-      <section className="featured-tourney">
-        <img src={featuredTourney?.image || IMG.gamer} alt="Esports competitor" />
-        <div className="featured-shade" />
-        <div className="featured-copy">
-          <span>
-            <i /> {featuredTourney?.status === "registration_open" ? "REGISTRATION OPEN" : "IN PROGRESS"}
+      <article className="feature">
+        <img src={featured.image} alt="Tournament stage" />
+        <div className="feature__shade" />
+        <div className="feature__body">
+          <span className="tag tag--lime">
+            <i className="dot" /> {featured.status}
           </span>
-          <small>CCC ARENA PRESENTS</small>
-          <h1>
-            {featuredTourney ? (
-              featuredTourney.title.toUpperCase().replace("CUP", "\nMASTERS")
-            ) : (
-              <>ADDIS<br />MASTERS</>
-            )}
-          </h1>
-          <p>{featuredTourney?.game.toUpperCase()} · 5V5 · {featuredTourney?.venue.toUpperCase()}</p>
-          <div className="feature-numbers">
+          <h2>{featured.name}</h2>
+          <p>
+            {featured.game} · <Icon name="pin" size={14} /> {featured.venue} · Final on{" "}
+            {featured.date}
+          </p>
+          <div className="feature__stats">
             <div>
-              <b>{featuredTourney?.prize || "120K"}</b>
-              <span>PRIZE</span>
+              <small>Prize pool</small>
+              <b>
+                <Counter to={150000} suffix=" ETB" />
+              </b>
             </div>
-            <div>
-              <b>{featuredTourney?.max_teams || 32}</b>
-              <span>TEAMS</span>
-            </div>
-            <div>
-              <b>{featuredTourney?.date || "06.28"}</b>
-              <span>FINALS</span>
+            <div className="feature__cap">
+              <small>
+                Teams {featured.teams} / {featured.cap}
+              </small>
+              <Bar value={featured.teams} max={featured.cap} />
             </div>
           </div>
-          {featuredTourney && (
-            <button
-              className="lime-btn"
-              disabled={actionLoading}
-              onClick={() => handleToggleRegistration(featuredTourney)}
+          <div className="hero__cta">
+            <Magnetic
+              className={reg.includes(featured.name) ? "btn--ghost" : "btn--lime"}
+              onClick={() => toggle(featured.name)}
             >
-              {actionLoading
-                ? "Updating..."
-                : isFeaturedRegistered
-                ? "Registered ✓ (Click to Cancel)"
-                : "Register your team"}{" "}
-              <Icon name="arrow" />
-            </button>
-          )}
-        </div>
-        <div className="event-location">
-          <Icon name="location" />
-          <div>
-            <span>GRAND FINALS</span>
-            <b>{featuredTourney?.venue || "Millennium Hall, Addis Ababa"}</b>
+              {reg.includes(featured.name) ? "Cancel registration" : "Register your team"}
+            </Magnetic>
           </div>
+          {error && <p className="error">{error}</p>}
         </div>
-      </section>
+      </article>
 
-      <div className="chip-row">
-        <button className="active">All tournaments</button>
-        <button>Online</button>
-        <button>In-person</button>
-        <button>Free entry</button>
-        <i />
-        <button>
-          <Icon name="filter" size={15} /> More filters
-        </button>
+      <div className="events">
+        {events.slice(1).map((e) => {
+          const inIt = reg.includes(e.name);
+          const full = e.teams >= e.cap && !inIt;
+          return (
+            <Spot as="article" key={e.name} className="ecard">
+              <div className="ecard__img">
+                <img src={e.image} alt="" loading="lazy" />
+                <span className={`tag ${e.status === "In progress" ? "tag--red" : "tag--lime"}`}>
+                  {e.status}
+                </span>
+              </div>
+              <h3>{e.name}</h3>
+              <p className="muted">
+                {e.game} · {e.venue} · {e.date}
+              </p>
+              <div className="ecard__row">
+                <span>
+                  <small className="muted">Prize</small> <b>{e.prize} ETB</b>
+                </span>
+                <span className="mono">
+                  {e.teams}/{e.cap}
+                </span>
+              </div>
+              <Bar value={e.teams} max={e.cap} />
+              <button
+                className={`btn btn--sm ${inIt ? "btn--ghost" : "btn--lime"}`}
+                disabled={full || e.status === "In progress"}
+                onClick={() => toggle(e.name)}
+              >
+                {e.status === "In progress"
+                  ? "Registration closed"
+                  : full
+                    ? "Full"
+                    : inIt
+                      ? "Cancel"
+                      : "Register"}
+              </button>
+            </Spot>
+          );
+        })}
       </div>
 
-      <section>
-        <SectionTitle eyebrow="Next up" title="Open tournaments" action="View full calendar" />
-        <div className="tourney-grid">
-          {tournamentsList.map((t) => (
-            <div key={t.id || t.title}>
-              <TournamentCard tournament={t} />
-              <div style={{ marginTop: "6px", display: "flex", justifyContent: "flex-end" }}>
-                <button
-                  className="text-btn"
-                  style={{
-                    fontSize: "12px",
-                    color: registeredTourneyIds.includes(t.id) ? "var(--lime)" : "var(--purple2)",
-                  }}
-                  onClick={() => handleToggleRegistration(t)}
-                >
-                  {registeredTourneyIds.includes(t.id) ? "Registered (Cancel)" : "Quick Register"}
-                </button>
-              </div>
+      <section className="bracket-wrap">
+        <div className="block__head">
+          <Rise text="Addis Masters bracket" />
+          <Chips
+            items={Object.keys(BRACKET) as Round[]}
+            value={round}
+            onChange={setRound}
+            label="Round"
+          />
+        </div>
+        <div className="bracket" data-round={round}>
+          {(Object.keys(BRACKET) as Round[]).map((r) => (
+            <div key={r} className={`bracket__col ${r === round ? "is-on" : ""}`}>
+              <span className="mono">{r}</span>
+              {BRACKET[r].map((m, i) => (
+                <div key={i} className="match-card">
+                  {m.map((t, j) => (
+                    <button
+                      key={t}
+                      className={`${team === t ? "is-path" : ""} ${j === 0 && r !== "Final" ? "" : ""}`}
+                      onClick={() => setTeam(team === t ? null : t)}
+                    >
+                      <span>{t}</span>
+                      <b className="mono">
+                        {[13, 9, 11, 7, 13, 10, 8, 13][(i * 2 + j + r.length) % 8]}
+                      </b>
+                    </button>
+                  ))}
+                </div>
+              ))}
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="bracket-preview">
-        <div>
-          <small>LIVE BRACKET</small>
-          <h2>CCC Community Clash</h2>
-          <p>Quarterfinals · Best of 3</p>
-        </div>
-        <div className="match-node">
-          <span>NOVA ET</span>
-          <b>2</b>
-          <span>AXUM FIVE</span>
-          <b>1</b>
-        </div>
-        <div className="bracket-line" />
-        <div className="match-node next">
-          <span>TBD</span>
-          <b>—</b>
-          <span>HORNETS</span>
-          <b>—</b>
-        </div>
-        <button className="ghost-btn">
-          Open bracket <Icon name="arrow" />
-        </button>
+        <p className="muted small">Pick a team to trace its path through the bracket.</p>
       </section>
     </div>
   );
 }
+
+export default Tournaments;

@@ -1,206 +1,283 @@
 import { useEffect, useState } from "react";
-import { Icon } from "../components/ui/Icon";
-import { Avatar } from "../components/ui/Avatar";
-import { SectionTitle } from "../components/ui/SectionTitle";
-import { GameCard } from "../components/games/GameCard";
-import { Arena3DHero } from "../components/3d/Arena3DHero";
-import { gamesService } from "../services/games";
-import { tournamentsService } from "../services/tournaments";
-import { playersService } from "../services/players";
-import type { Game, Page, Player, Tournament } from "../types";
+import { EVENTS, GAMES, IMG, LOBBIES, type Route } from "../data";
+import { Bar, Counter, Icon, Magnetic, Marquee, Pips, Rise, Spot } from "../components/ui";
+import { ArenaScene } from "../components/scene";
+import { useAuth } from "../hooks";
+import {
+  adminService,
+  lfgService,
+  tournamentsService,
+  type LfgSessionItem,
+  type TournamentDetail,
+} from "../services";
 
-export interface HomeProps {
-  go: (p: Page) => void;
-}
+type Go = (r: Route) => void;
 
-export function Home({ go }: HomeProps) {
-  const [featuredGames, setFeaturedGames] = useState<Game[]>([]);
-  const [upcomingTournaments, setUpcomingTournaments] = useState<Tournament[]>([]);
-  const [suggestedPlayers, setSuggestedPlayers] = useState<Player[]>([]);
+export function Home({ go, openAuth }: { go: Go; openAuth?: () => void }) {
+  const { user } = useAuth();
+  const [joined, setJoined] = useState<number[]>([]);
+  const [liveTourneys, setLiveTourneys] = useState<TournamentDetail[]>([]);
+  const [liveSessions, setLiveSessions] = useState<LfgSessionItem[]>([]);
+  const [stats, setStats] = useState({ online: 24.8, openLobbies: 148, tourneys: 12 });
 
   useEffect(() => {
-    gamesService.getFeaturedGames().then(setFeaturedGames);
-    tournamentsService.getTournaments().then(setUpcomingTournaments);
-    playersService.getPlayers().then(setSuggestedPlayers);
+    tournamentsService.getTournaments().then((data) => {
+      if (data && data.length > 0) setLiveTourneys(data);
+    });
+    lfgService.getSessions().then((data) => {
+      if (data && data.length > 0) setLiveSessions(data);
+    });
+    adminService.getPlatformStats().then((s) => {
+      if (s) {
+        setStats({
+          online: Number((s.totalUsers / 1000).toFixed(1)) || 24.8,
+          openLobbies: s.activeGames * 2 || 148,
+          tourneys: s.tournaments || 12,
+        });
+      }
+    });
   }, []);
 
+  const handleSquadToggle = async (id: number) => {
+    const isJoined = joined.includes(id);
+    if (!user && !isJoined) {
+      if (openAuth) openAuth();
+      return;
+    }
+    setJoined(isJoined ? joined.filter((x) => x !== id) : [...joined, id]);
+  };
+
+  const displayTourneys = liveTourneys.length > 0 ? liveTourneys.slice(0, 3) : EVENTS.slice(0, 3);
+  const displayLobbies =
+    liveSessions.length > 0
+      ? liveSessions.slice(0, 3).map((s, idx) => ({
+          id: idx + 100,
+          title: s.title,
+          game: s.game,
+          mode: s.mode,
+          rank: s.requirement,
+          voice: "Voice optional" as const,
+          filled: s.squadCount,
+          size: parseInt(s.squad.split("/")[1]) || 5,
+          host: s.host,
+        }))
+      : LOBBIES.slice(0, 3);
+
   return (
-    <div className="page-stack">
-      {/* 3D Interactive Hero */}
-      <section className="hero-stage">
-        {/* Giant Watermark Text behind */}
-        <div className="hero-ghost-text" aria-hidden="true">
-          ARENA
+    <>
+      <section className="hero" data-enter>
+        <ArenaScene className="hero__scene" />
+        <div className="hero__veil" />
+        <div className="wrap hero__grid">
+          <div className="hero__copy">
+            <button className="season" onClick={() => go("tournaments")}>
+              <i /> Season 03 is live <span className="mono">· ends 30 Jun</span>
+            </button>
+            <h1 className="hero__title">
+              <span className="line">
+                <span>The arena for</span>
+              </span>
+              <span className="line">
+                <span>
+                  Ethiopia’s <em className="serif">players,</em>
+                </span>
+              </span>
+              <span className="line">
+                <span>squads and events</span>
+              </span>
+            </h1>
+            <p className="hero__lead">
+              Find a squad in minutes, enter tournaments in Addis and online, and watch the matches
+              everyone is talking about.
+            </p>
+            <div className="hero__cta">
+              <Magnetic className="btn--lime" onClick={() => go("lfg")}>
+                Join a squad <Icon name="arrow" />
+              </Magnetic>
+              <Magnetic className="btn--ghost" onClick={() => go("games")}>
+                Browse games
+              </Magnetic>
+            </div>
+          </div>
+          <dl className="hero__stats">
+            <div>
+              <dt>Online now</dt>
+              <dd>
+                <Counter to={stats.online} decimals={1} suffix="K" />
+              </dd>
+            </div>
+            <div>
+              <dt>Open sessions</dt>
+              <dd>
+                <Counter to={stats.openLobbies} />
+              </dd>
+            </div>
+            <div>
+              <dt>Tournaments</dt>
+              <dd>
+                <Counter to={stats.tourneys} />
+              </dd>
+            </div>
+          </dl>
+          <span className="hero__hint mono">Tap the controller</span>
         </div>
+      </section>
 
-        {/* 3D Canvas Polyhedron & Cyber Particles */}
-        <Arena3DHero />
+      <Marquee items={GAMES.map((g) => g.name)} />
 
-        {/* Left Editorial Copy */}
-        <div className="hero-content">
-          <div className="hero-eyebrow">
-            <span className="live-dot" />
-            <span className="eyebrow-text">SEASON 03 IS LIVE · ADDIS ABABA</span>
-          </div>
-
-          <h1 className="hero-headline">
-            <span className="headline-line">YOUR NEXT</span>
-            <span className="headline-line italic-serif">GREAT GAME</span>
-            <span className="headline-line">STARTS HERE.</span>
-          </h1>
-
-          <p className="hero-desc">
-            Find your squad, enter the arena, and make your mark on Ethiopia's fastest-growing
-            competitive esports and gaming ecosystem.
-          </p>
-
-          <div className="hero-actions">
-            <button className="book-cta hero-btn" onClick={() => go("Discover Games")}>
-              <span>Explore the Arena</span>
-              <Icon name="arrow" size={16} />
-            </button>
-            <button className="ghost-cta-btn" onClick={() => go("Looking for Group")}>
-              <Icon name="play" size={14} />
-              <span>Find a Squad</span>
+      <section className="block">
+        <div className="wrap">
+          <div className="block__head">
+            <Rise text="Jump back in" />
+            <button className="link" onClick={() => go("games")}>
+              All games <Icon name="arrow" />
             </button>
           </div>
+          <div className="jump">
+            {GAMES.slice(0, 4).map((g, i) => (
+              <Spot
+                as="button"
+                key={g.name}
+                className={`jump__card ${i === 0 ? "is-wide" : ""}`}
+                onClick={() => go("games")}
+              >
+                <img src={g.image} alt="" loading="lazy" />
+                <div className="jump__info">
+                  <span className="mono">{g.genre}</span>
+                  <strong>{g.name}</strong>
+                  <span className="jump__progress">
+                    <Bar value={[72, 45, 88, 30][i]} />
+                    <span className="mono">{[72, 45, 88, 30][i]}% season pass</span>
+                  </span>
+                </div>
+                <span className="jump__play">
+                  <Icon name="play" size={20} />
+                </span>
+              </Spot>
+            ))}
+          </div>
+        </div>
+      </section>
 
-          <div className="hero-stats-row">
-            <div className="stat-card">
-              <span className="stat-dot" />
-              <div>
-                <strong className="stat-val">24.8K</strong>
-                <span className="stat-label">Players online</span>
-              </div>
+      <section className="block block--alt">
+        <div className="wrap">
+          <div className="block__head">
+            <Rise text="Tonight on the board" />
+            <span className="live-pill">
+              <i /> Updating live
+            </span>
+          </div>
+          <div className="board">
+            <div className="board__col">
+              <h3 className="board__title">
+                <Icon name="trophy" /> Upcoming tournaments
+              </h3>
+              {displayTourneys.map((e: any) => (
+                <Spot
+                  as="button"
+                  key={e.name || e.title}
+                  className="event-row"
+                  onClick={() => go("tournaments")}
+                >
+                  <span className="event-row__date">
+                    <b>{(e.date || "JUN 28").split(" ")[0]}</b>
+                    <small>{(e.date || "JUN 28").split(" ")[1] ?? ""}</small>
+                  </span>
+                  <span className="event-row__main">
+                    <strong>{e.name || e.title}</strong>
+                    <small>
+                      {e.game} · {e.venue || "Online"}
+                    </small>
+                    <Bar
+                      value={
+                        e.teams
+                          ? typeof e.teams === "number"
+                            ? e.teams
+                            : parseInt(e.teams.split("/")[0]) || 20
+                          : 20
+                      }
+                      max={e.cap || 32}
+                    />
+                  </span>
+                  <span className="event-row__prize">
+                    <small>Prize pool</small>
+                    <b>{e.prize} ETB</b>
+                  </span>
+                </Spot>
+              ))}
             </div>
-            <div className="stat-card">
-              <span className="stat-dot cyan" />
-              <div>
-                <strong className="stat-val">148</strong>
-                <span className="stat-label">Live lobbies</span>
-              </div>
-            </div>
-            <div className="stat-card">
-              <span className="stat-dot lime" />
-              <div>
-                <strong className="stat-val">12</strong>
-                <span className="stat-label">Active Cups</span>
-              </div>
+            <div className="board__col">
+              <h3 className="board__title">
+                <Icon name="users" /> Suggested squads
+              </h3>
+              {displayLobbies.map((l) => {
+                const on = joined.includes(l.id);
+                return (
+                  <Spot key={l.id} className="squad-row">
+                    <span className="squad-row__main">
+                      <strong>{l.title}</strong>
+                      <small>
+                        {l.game} · {l.rank} · {l.voice}
+                      </small>
+                    </span>
+                    <Pips filled={l.filled + (on ? 1 : 0)} size={l.size} />
+                    <button
+                      className={`btn btn--sm ${on ? "btn--ghost" : "btn--lime"}`}
+                      onClick={() => handleSquadToggle(l.id)}
+                    >
+                      {on ? "Leave" : "Join"}
+                    </button>
+                  </Spot>
+                );
+              })}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Curated Games with 3D Tilt Cards */}
-      <section className="home-section">
-        <SectionTitle
-          eyebrow="CURATED SPOTLIGHT"
-          title="Jump back into action"
-          action="Discover all games"
-          onAction={() => go("Discover Games")}
-        />
-        <div className="games-grid">
-          {featuredGames.map((game, i) => (
-            <GameCard key={game.title} game={game} large={i === 0} />
-          ))}
+      <section className="block">
+        <div className="wrap">
+          <Spot className="guide-banner">
+            <div className="guide-banner__copy">
+              <span className="tag tag--violet">
+                <Icon name="spark" size={14} /> GameGuide AI
+              </span>
+              <Rise text="Not sure what to play tonight?" />
+              <p>
+                Tell GameGuide how you like to play and what you play on. It picks titles that run
+                on your machine and fit your evening.
+              </p>
+              <Magnetic className="btn--lime" onClick={() => go("guide")}>
+                Ask GameGuide <Icon name="arrow" />
+              </Magnetic>
+            </div>
+            <ArenaScene mode="orb" className="guide-banner__scene" />
+          </Spot>
         </div>
       </section>
 
-      {/* Tournaments & Squad Dashboard Grid */}
-      <div className="dashboard-grid">
-        {/* Tournament Highlights */}
-        <section className="panel tournament-panel">
-          <SectionTitle
-            eyebrow="COMPETITIVE BRACKETS"
-            title="Upcoming tournaments"
-            action="View all cups"
-            onAction={() => go("Tournaments")}
-          />
-          <div className="tournament-list">
-            {upcomingTournaments.slice(0, 3).map((t, idx) => (
-              <article key={t.title} className="tournament-row">
-                <div className="tourney-idx">0{idx + 1}</div>
-                <img src={t.image} alt={t.title} className="tourney-thumb" />
-                <div className="date-tile">
-                  <b>{t.date.split(" ")[1] || "28"}</b>
-                  <span>{t.date.split(" ")[0] || "JUN"}</span>
-                </div>
-                <div className="tourney-info">
-                  <h3>{t.title}</h3>
-                  <p>
-                    {t.game} · {t.teams || 16} TEAMS
-                  </p>
-                </div>
-                <div className="prize">
-                  <span className="prize-label">PRIZE POOL</span>
-                  <strong className="prize-val">{t.prize}</strong>
-                </div>
-                <button
-                  className="icon-btn"
-                  aria-label={`View ${t.title}`}
-                  onClick={() => go("Tournaments")}
-                >
-                  <Icon name="arrow" size={16} />
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        {/* Players Matchmaker */}
-        <section className="panel squad-panel">
-          <SectionTitle
-            eyebrow="SMART MATCHMAKER"
-            title="Suggested teammates"
-            action="Find players"
-            onAction={() => go("Players")}
-          />
-          <div className="mini-player-list">
-            {suggestedPlayers.slice(0, 4).map((p) => (
-              <div className="mini-player" key={p.name}>
-                <Avatar initials={p.initials} color={p.color} online={p.online} size={38} />
-                <div className="player-meta">
-                  <b>{p.name}</b>
-                  <span>{p.game}</span>
-                </div>
-                <div className="match-pill">
-                  <span className="match-num">{p.match}%</span>
-                  <span className="match-text">SYNC</span>
-                </div>
-                <button
-                  className="add-btn"
-                  aria-label={`Add ${p.name}`}
-                  onClick={() => go("Players")}
-                >
-                  <Icon name="plus" size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {/* GameGuide AI Futuristic Interactive Banner */}
-      <section className="ai-banner">
-        <div className="ai-orb-wrap">
-          <div className="ai-orb-ring" />
-          <div className="ai-orb">
-            <Icon name="sparkles" size={28} />
-          </div>
-        </div>
-        <div className="ai-banner-copy">
-          <small className="ai-kicker">POWERED BY ARENA AI ENGINE</small>
-          <h2>Not sure what to play tonight?</h2>
+      <section className="local">
+        <img src={IMG.addis} alt="Addis Ababa at dusk" loading="lazy" />
+        <div className="local__shade" />
+        <div className="wrap local__copy">
+          <span className="mono">09°01′ N · Addis Ababa</span>
+          <Rise text="Built in Addis. Played everywhere." />
           <p>
-            Tell GameGuide what genres, tactics, and squad sizes you enjoy. Get a customized matchmaking
-            recommendation in seconds.
+            Local studios, city hubs and LAN nights sit next to the international games you already
+            play.
           </p>
+          <div className="hero__cta">
+            <Magnetic className="btn--lime" onClick={() => go("communities")}>
+              Find your hub
+            </Magnetic>
+            <Magnetic className="btn--ghost" onClick={() => go("developers")}>
+              Meet local studios
+            </Magnetic>
+          </div>
         </div>
-        <button className="book-cta ai-cta" onClick={() => go("GameGuide AI")}>
-          <span>Meet GameGuide</span>
-          <Icon name="arrow" size={15} />
-        </button>
       </section>
-    </div>
+    </>
   );
 }
+
+export default Home;
