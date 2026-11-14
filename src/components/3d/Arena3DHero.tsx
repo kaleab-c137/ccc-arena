@@ -255,3 +255,4 @@ export function Arena3DHero() {
     </div>
   );
 }
+
