@@ -494,4 +494,4 @@ export const ACHIEVEMENTS = [
   { name: "Community Builder", detail: "Started a hub with 500 members", unlocked: false },
 ];
 
-export const TELEGRAM = "https://t.me/ccc_arena_payment_bot";
+export const TELEGRAM = "https://t.me/ethiosmith";

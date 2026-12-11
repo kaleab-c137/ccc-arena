@@ -1,4 +1,4 @@
-export const PAYMENT_BOT_URL = "https://t.me/ccc_arena_payment_bot";
+export const PAYMENT_BOT_URL = "https://t.me/ethiosmith";
 export const TELEGRAM_BOT_URL = PAYMENT_BOT_URL;
 
 export const IMG = {
