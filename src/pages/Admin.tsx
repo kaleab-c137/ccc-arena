@@ -1,62 +1,101 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Counter, PageHead, Spot } from "../components/ui";
-import { adminService } from "../services";
+import { useAuth } from "../hooks";
+import { adminService, type ReviewItem } from "../services";
 
-export function Admin() {
+export function Admin({ openAuth }: { openAuth?: () => void }) {
+  const { user, profile, loading } = useAuth();
+  const isAdmin = profile?.role === "admin";
+
   const [platformStats, setPlatformStats] = useState({
-    totalUsers: 48230,
-    activeGames: 64,
-    tournaments: 12,
-    openReports: 4,
+    totalUsers: 0,
+    activeGames: 0,
+    tournaments: 0,
+    openReports: 0,
   });
-
-  const [queue, setQueue] = useState([
-    { id: "1", kind: "Game submission", title: "Kiros: Origins 0.9.5", status: "Pending" },
-    { id: "2", kind: "Community report", title: "Spam in PUBG Mobile ET", status: "Pending" },
-    { id: "3", kind: "Game submission", title: "Gebeta Wars 1.2", status: "Pending" },
-    { id: "4", kind: "Community report", title: "Name change abuse, Valorant Addis", status: "Pending" },
-  ]);
+  const [queue, setQueue] = useState<ReviewItem[]>([]);
+  const [queueError, setQueueError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
+    if (!user || !isAdmin) return;
+
     adminService.getPlatformStats().then((data) => {
-      if (data) {
-        setPlatformStats({
-          totalUsers: data.totalUsers,
-          activeGames: data.activeGames,
-          tournaments: data.tournaments,
-          openReports: data.openReports,
-        });
-      }
+      if (data) setPlatformStats(data);
     });
 
-    adminService.getReports().then(({ data }) => {
-      if (data && data.length > 0) {
-        setQueue(
-          data.map((r) => ({
-            id: r.id,
-            kind: r.target_type === "community" ? "Community report" : "Player report",
-            title: r.reason || "Reported content",
-            status:
-              r.status === "under_review"
-                ? "Pending"
-                : r.status === "resolved"
-                  ? "Approved"
-                  : "Rejected",
-          })),
-        );
-      }
+    adminService.getReviewQueue().then(({ items, error }) => {
+      setQueue(items);
+      setQueueError(error);
     });
-  }, []);
+  }, [user, isAdmin]);
 
-  const act = async (id: string, idx: number, status: string) => {
-    setQueue(queue.map((q, j) => (j === idx ? { ...q, status } : q)));
-    await adminService.updateReportStatus(
-      id,
-      status === "Approved" ? "resolved" : "dismissed",
-    );
+  const act = async (item: ReviewItem, approve: boolean) => {
+    if (!user || !isAdmin) return;
+    setActionError("");
+    const nextStatus = approve ? "Approved" : "Rejected";
+    const prev = queue;
+    setQueue(queue.map((q) => (q.id === item.id ? { ...q, status: nextStatus } : q)));
+
+    const { error } =
+      item.itemType === "game"
+        ? await adminService.reviewGameSubmission(item.id, approve, user.id)
+        : await adminService.updateReportStatus(
+            item.id,
+            approve ? "resolved" : "dismissed",
+            user.id,
+            item.targetId,
+            item.targetType,
+          );
+
+    if (error) {
+      setQueue(prev);
+      setActionError(error.message || "Moderation action rejected by server policy.");
+    }
   };
 
   const weeks = [42, 55, 48, 66, 72, 61, 84, 90, 78, 96, 88, 104];
+
+  if (loading) {
+    return (
+      <div className="page wrap">
+        <PageHead
+          index="12"
+          kicker="Admin console"
+          title="The arena,"
+          accent="at a glance"
+          lead="Verifying administrator session..."
+        />
+      </div>
+    );
+  }
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="page wrap">
+        <PageHead
+          index="12"
+          kicker="Admin console"
+          title="The arena,"
+          accent="at a glance"
+          lead="Platform moderation, report resolution, and game review queues are restricted to authorized administrators."
+        />
+        <Spot className="stat" style={{ maxWidth: 520, padding: 28, display: "grid", gap: 16 }}>
+          <span className="mono muted">Authorization required</span>
+          <p className="muted">
+            {user
+              ? `Signed in as ${profile?.username || user.email}. Your current role is "${profile?.role || "player"}", which does not grant admin moderation permissions.`
+              : "Sign in with an administrator account to inspect reports and approve submissions."}
+          </p>
+          {!user && openAuth && (
+            <button className="btn btn--lime btn--sm" onClick={openAuth}>
+              Sign in as Admin
+            </button>
+          )}
+        </Spot>
+      </div>
+    );
+  }
 
   return (
     <div className="page wrap">
@@ -93,6 +132,11 @@ export function Admin() {
           </b>
         </Spot>
       </div>
+      {actionError && (
+        <p className="error" style={{ marginTop: 16 }}>
+          {actionError}
+        </p>
+      )}
       <div className="admin">
         <Spot className="chart">
           <h3 className="board__title">Weekly active players (thousands)</h3>
@@ -106,34 +150,40 @@ export function Admin() {
         </Spot>
         <div className="queue">
           <h3 className="board__title">Review queue</h3>
-          {queue.map((q, i) => (
-            <div key={q.id + q.title} className={`qrow is-${q.status.toLowerCase()}`}>
-              <span>
-                <small className="mono muted">{q.kind}</small>
-                <b>{q.title}</b>
-              </span>
-              {q.status === "Pending" ? (
-                <span className="qrow__act">
-                  <button
-                    className="btn btn--sm btn--ghost"
-                    onClick={() => act(q.id, i, "Rejected")}
-                  >
-                    Reject
-                  </button>
-                  <button
-                    className="btn btn--sm btn--lime"
-                    onClick={() => act(q.id, i, "Approved")}
-                  >
-                    Approve
-                  </button>
+          {queueError ? (
+            <p className="empty">Unable to load review queue ({queueError}).</p>
+          ) : queue.length === 0 ? (
+            <p className="empty">No pending game submissions or reports.</p>
+          ) : (
+            queue.map((q) => (
+              <div key={q.id + q.itemType} className={`qrow is-${q.status.toLowerCase()}`}>
+                <span>
+                  <small className="mono muted">{q.kind}</small>
+                  <b>{q.title}</b>
                 </span>
-              ) : (
-                <span className={`tag ${q.status === "Approved" ? "tag--lime" : "tag--red"}`}>
-                  {q.status}
-                </span>
-              )}
-            </div>
-          ))}
+                {q.status === "Pending" ? (
+                  <span className="qrow__act">
+                    <button
+                      className="btn btn--sm btn--ghost"
+                      onClick={() => act(q, false)}
+                    >
+                      Reject
+                    </button>
+                    <button
+                      className="btn btn--sm btn--lime"
+                      onClick={() => act(q, true)}
+                    >
+                      Approve
+                    </button>
+                  </span>
+                ) : (
+                  <span className={`tag ${q.status === "Approved" ? "tag--lime" : "tag--red"}`}>
+                    {q.status}
+                  </span>
+                )}
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

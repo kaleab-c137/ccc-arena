@@ -1,4 +1,5 @@
 import { ROUTES, type Route } from "../../data";
+import { useAuth } from "../../hooks";
 import { Icon, type IconName } from "../ui";
 
 const num = (id: Route) => String(ROUTES.findIndex((r) => r.id === id) + 1).padStart(2, "0");
@@ -24,13 +25,17 @@ export function MobileMenu({
   onNavigate,
   onClose,
   onOpenBuy,
+  onOpenAuth,
 }: {
   route: Route;
   clock: string;
   onNavigate: (r: Route) => void;
   onClose: () => void;
   onOpenBuy: () => void;
+  onOpenAuth?: () => void;
 }) {
+  const { user, signOut } = useAuth();
+
   return (
     <div className="menu" role="dialog" aria-modal="true" aria-label="All pages">
       <button className="menu__scrim" aria-label="Close menu" onClick={onClose} />
@@ -58,10 +63,32 @@ export function MobileMenu({
           >
             <Icon name="coins" /> Buy credits
           </button>
+          {user ? (
+            <button
+              className="btn btn--ghost"
+              onClick={() => {
+                onClose();
+                signOut();
+              }}
+            >
+              Sign out
+            </button>
+          ) : (
+            onOpenAuth && (
+              <button
+                className="btn btn--ghost"
+                onClick={() => {
+                  onClose();
+                  onOpenAuth();
+                }}
+              >
+                Sign in
+              </button>
+            )
+          )}
           <span className="mono muted">Addis {clock}</span>
         </div>
       </nav>
     </div>
   );
 }
-

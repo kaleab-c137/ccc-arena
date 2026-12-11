@@ -1,19 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ROUTES, type Route } from "./data";
-import {
-  Admin,
-  Communities,
-  Developers,
-  Games,
-  Guide,
-  Home,
-  LFG,
-  Live,
-  Messages,
-  Players,
-  Profile,
-  Tournaments,
-} from "./pages";
+import { Home } from "./pages/Home";
 import {
   Header,
   Footer,
@@ -23,8 +10,21 @@ import {
   SearchModal,
   BuyCreditsModal,
   AuthModal,
+  Cursor,
 } from "./components/layout";
 import { AuthProvider, useAuth, useAddisClock } from "./hooks";
+
+const Games = lazy(() => import("./pages/Games"));
+const Guide = lazy(() => import("./pages/Guide"));
+const Players = lazy(() => import("./pages/Players"));
+const LFG = lazy(() => import("./pages/LFG"));
+const Tournaments = lazy(() => import("./pages/Tournaments"));
+const Live = lazy(() => import("./pages/Live"));
+const Communities = lazy(() => import("./pages/Communities"));
+const Messages = lazy(() => import("./pages/Messages"));
+const Developers = lazy(() => import("./pages/Developers"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Admin = lazy(() => import("./pages/Admin"));
 
 const reducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -37,7 +37,7 @@ const routeFromPath = (path: string): Route => {
 };
 
 function MainApp() {
-  const { user, profile } = useAuth();
+  const { user, profile, isPasswordRecovery } = useAuth();
   const [route, setRoute] = useState<Route>(() => routeFromPath(window.location.pathname));
   const [booted, setBooted] = useState(false);
   const [phase, setPhase] = useState<"idle" | "in" | "out">("idle");
@@ -50,9 +50,16 @@ function MainApp() {
   const clock = useAddisClock();
   const finishBoot = useCallback(() => setBooted(true), []);
 
+  const meta = ROUTES.find((r) => r.id === route)!;
+
   useEffect(() => {
-    document.title = "ccc-arena";
-  }, [route]);
+    document.title =
+      route === "home" ? "CCC Arena: Ethiopia's gaming arena" : `${meta.label} · CCC Arena`;
+  }, [route, meta.label]);
+
+  useEffect(() => {
+    if (isPasswordRecovery) setAuthOpen(true);
+  }, [isPasswordRecovery]);
 
   const navigate = useCallback(
     (next: Route, push = true) => {
@@ -126,21 +133,22 @@ function MainApp() {
 
   const pages: Record<Route, ReactNode> = {
     home: <Home go={navigate} openAuth={() => setAuthOpen(true)} />,
-    games: <Games />,
+    games: <Games openAuth={() => setAuthOpen(true)} />,
     guide: <Guide go={navigate} />,
-    players: <Players />,
+    players: <Players openAuth={() => setAuthOpen(true)} />,
     lfg: <LFG openAuth={() => setAuthOpen(true)} />,
     tournaments: <Tournaments openAuth={() => setAuthOpen(true)} />,
     live: <Live />,
     communities: <Communities openAuth={() => setAuthOpen(true)} />,
-    messages: <Messages />,
+    messages: <Messages openAuth={() => setAuthOpen(true)} />,
     developers: <Developers openAuth={() => setAuthOpen(true)} />,
     profile: <Profile openAuth={() => setAuthOpen(true)} />,
-    admin: <Admin />,
+    admin: <Admin openAuth={() => setAuthOpen(true)} />,
   };
 
   return (
     <div className={`app ${booted ? "is-booted" : ""}`}>
+      <Cursor />
       {!booted && <Loader onDone={finishBoot} />}
       <PageWipe phase={phase} label={label} />
       <div className="glow" aria-hidden="true" />
@@ -169,14 +177,17 @@ function MainApp() {
           onNavigate={navigate}
           onClose={() => setMenu(false)}
           onOpenBuy={() => setBuy(true)}
+          onOpenAuth={() => setAuthOpen(true)}
         />
       )}
 
       <main id="main" className={`main main--${route}`} key={route}>
-        {pages[route]}
+        <Suspense fallback={<div className="page wrap"><p className="muted mono">Loading...</p></div>}>
+          {pages[route]}
+        </Suspense>
       </main>
 
-      {route !== "messages" && <Footer onNavigate={navigate} />}
+      {route === "home" && <Footer onNavigate={navigate} />}
 
       {search && <SearchModal close={() => setSearch(false)} go={navigate} />}
       {buy && <BuyCreditsModal close={() => setBuy(false)} />}

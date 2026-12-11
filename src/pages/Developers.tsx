@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IMG } from "../data";
 import { Counter, Icon, PageHead, Spot } from "../components/ui";
 import { useAuth } from "../hooks";
@@ -21,6 +21,8 @@ const STEPS = ["Game details", "Build upload", "Store page", "Review"] as const;
 export function Developers({ openAuth }: { openAuth?: () => void }) {
   const { user } = useAuth();
   const [step, setStep] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const [form, setForm] = useState({
     title: "",
     genre: "Action RPG",
@@ -38,9 +40,51 @@ export function Developers({ openAuth }: { openAuth?: () => void }) {
     { v: "0.9.3", date: "28 May", note: "Amharic voice pack, controller support", status: "Live" },
   ]);
 
+  useEffect(() => {
+    if (!user) return;
+    gamesService.getDeveloperGames(user.id).then((items) => {
+      if (items.length > 0) {
+        setLog(
+          items.map((g) => ({
+            v: "1.0",
+            date: new Date(g.created_at).toLocaleDateString("en-GB", {
+              day: "2-digit",
+              month: "short",
+            }),
+            note: `${g.title}: ${g.description}`,
+            status:
+              g.status === "published"
+                ? "Live"
+                : g.status === "pending_review"
+                  ? "In review"
+                  : "Draft",
+          })),
+        );
+      }
+    });
+  }, [user]);
+
   const submit = async () => {
     if (!user) {
-      if (openAuth) openAuth();
+      openAuth?.();
+      return;
+    }
+    setError("");
+    setSubmitting(true);
+
+    const { error: dbErr } = await gamesService.submitGame({
+      developer_id: user.id,
+      title: form.title.trim() || "Indie Game Title",
+      genre: form.genre,
+      description: form.blurb.trim(),
+      cover_image: IMG.arcade,
+      platforms: ["PC"],
+      is_ethiopian_spotlight: true,
+    });
+
+    setSubmitting(false);
+    if (dbErr) {
+      setError(dbErr.message || "Failed to submit game build.");
       return;
     }
 
@@ -53,15 +97,6 @@ export function Developers({ openAuth }: { openAuth?: () => void }) {
       },
       ...log,
     ]);
-
-    await gamesService.submitGame({
-      title: form.title || "Indie Game Title",
-      genre: form.genre,
-      description: form.blurb,
-      cover_image: IMG.arcade,
-      platforms: ["PC"],
-      is_ethiopian_spotlight: true,
-    });
 
     setStep(0);
     setForm({ ...form, title: "", file: "", blurb: "" });
@@ -91,6 +126,11 @@ export function Developers({ openAuth }: { openAuth?: () => void }) {
           </Spot>
         ))}
       </div>
+      {error && (
+        <p className="error" style={{ marginBottom: 16 }}>
+          {error}
+        </p>
+      )}
       <div className="dev">
         <Spot className="submit">
           <ol className="steps">
@@ -194,16 +234,16 @@ export function Developers({ openAuth }: { openAuth?: () => void }) {
                 Next step <Icon name="arrow" size={15} />
               </button>
             ) : (
-              <button className="btn btn--lime btn--sm" onClick={submit}>
-                Submit for review
+              <button className="btn btn--lime btn--sm" disabled={submitting} onClick={submit}>
+                {submitting ? "Submitting..." : "Submit for review"}
               </button>
             )}
           </div>
         </Spot>
         <div className="changelog">
           <h3 className="board__title">Changelog</h3>
-          {log.map((l) => (
-            <div key={l.v + l.date} className="log">
+          {log.map((l, idx) => (
+            <div key={l.v + l.date + idx} className="log">
               <span className="mono lime">v{l.v}</span>
               <span>
                 <b>{l.note}</b>
@@ -221,4 +261,3 @@ export function Developers({ openAuth }: { openAuth?: () => void }) {
 }
 
 export default Developers;
-

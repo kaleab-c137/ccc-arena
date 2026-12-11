@@ -20,7 +20,7 @@ export function Footer({ onNavigate }: { onNavigate: (r: Route) => void }) {
           </nav>
           <div className="foot__meta">
             <span>CCC Arena · Addis Ababa, Bole</span>
-            <span>Photographs via Unsplash</span>
+            <span>Made for Ethiopia’s players</span>
           </div>
         </div>
       </div>

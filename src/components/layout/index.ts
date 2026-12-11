@@ -6,4 +6,6 @@ export { MobileMenu } from "./MobileMenu";
 export { SearchModal } from "./SearchModal";
 export { BuyCreditsModal } from "./BuyCreditsModal";
 export { AuthModal } from "./AuthModal";
+export { Cursor } from "./Cursor";
+
 

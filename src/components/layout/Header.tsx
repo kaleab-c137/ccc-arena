@@ -1,7 +1,15 @@
 import { PRIMARY_NAV, ROUTES, type Route } from "../../data";
-import { Avatar, Icon } from "../ui";
+import { Icon } from "../ui";
 
-const num = (id: Route) => String(ROUTES.findIndex((r) => r.id === id) + 1).padStart(2, "0");
+const getInitials = (name: string) =>
+  name
+    .replace(/[^A-Za-z ]/g, " ")
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || name.slice(0, 2).toUpperCase();
 
 export function Header({
   route,
@@ -52,7 +60,6 @@ export function Header({
                 <span>{r.short.toUpperCase()}</span>
                 <span aria-hidden="true">{r.short.toUpperCase()}</span>
               </span>
-              <sup>{num(id)}</sup>
             </button>
           );
         })}
@@ -62,9 +69,13 @@ export function Header({
         <span className="clock mono">
           Addis <b>{clock}</b>
         </span>
-        <button className="search-btn" onClick={onOpenSearch} aria-label="Search">
+        <button
+          className="search-btn search-btn--header"
+          onClick={onOpenSearch}
+          aria-label="Search"
+        >
           <Icon name="search" size={16} />
-          <kbd>⌘K</kbd>
+          <span className="search-btn__label">Search</span>
         </button>
         <button className="btn btn--lime btn--sm buy-btn" onClick={onOpenBuy}>
           <Icon name="coins" size={16} /> Buy credits
@@ -72,12 +83,23 @@ export function Header({
 
         {isLoggedIn ? (
           <button className="me" onClick={() => onNavigate("profile")} aria-label="Your profile">
-            <Avatar
-              name={userDisplayName || "Player"}
-              tone={avatarTone || "#a3e635"}
-              online
-              size={36}
-            />
+            <span
+              className="avatar"
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                border: "1px solid rgba(255, 255, 255, 0.16)",
+                background: avatarTone || "rgba(255, 255, 255, 0.055)",
+                color: avatarTone ? "#111" : "#f4f1eb",
+                fontSize: 11,
+                fontWeight: 600,
+                letterSpacing: "0.02em",
+              }}
+            >
+              {getInitials(userDisplayName || "NA")}
+              <i className="on" />
+            </span>
           </button>
         ) : (
           <button className="btn btn--ghost btn--sm" onClick={onOpenAuth} aria-label="Sign in">
@@ -98,4 +120,3 @@ export function Header({
     </header>
   );
 }
-

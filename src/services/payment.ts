@@ -7,6 +7,7 @@ export interface CreateOrderParams {
   itemType: "game" | "tournament_entry" | "battle_pass" | "custom";
   amount: number;
   currency?: string;
+  orderRef?: string;
 }
 
 export const paymentService = {
@@ -14,10 +15,19 @@ export const paymentService = {
     return PAYMENT_BOT_URL;
   },
 
+  createOrderRef(): { orderRef: string; redirectUrl: string } {
+    const orderRef = `order_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    return {
+      orderRef,
+      redirectUrl: `${PAYMENT_BOT_URL}?start=${orderRef}`,
+    };
+  },
+
   async initiateOrder(
     params: CreateOrderParams,
   ): Promise<{ redirectUrl: string; orderRef: string }> {
-    const orderRef = `order_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const orderRef =
+      params.orderRef || `order_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     try {
       if (params.userId) {

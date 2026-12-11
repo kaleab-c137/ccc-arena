@@ -3,7 +3,6 @@ export { Avatar } from "./Avatar";
 export { Spot } from "./Spot";
 export { Counter } from "./Counter";
 export { Rise } from "./Rise";
-export { Marquee } from "./Marquee";
 export { Magnetic } from "./Magnetic";
 export { PageHead } from "./PageHead";
 export { Chips } from "./Chips";
